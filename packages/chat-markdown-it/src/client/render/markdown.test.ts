@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { renderMarkdown } from './markdown.ts'
+import { DEFAULT_FENCE_LABELS, renderFenceHtml } from './plugins/fence.ts'
 
 test('renders GFM headings, tables, and strikethrough', () => {
   const html = renderMarkdown('# Title\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n~~gone~~')
@@ -80,4 +81,10 @@ test('renders a jsx fence as an inert island', () => {
   assert.match(html, /data-dsh-island-source/u)
   assert.match(html, /<script type="text\/plain"/u)
   assert.doesNotMatch(html, /<b>/u)
+})
+test('a fence can omit its copy button while keeping the wrapper', () => {
+  const html = renderFenceHtml('const x = 1', 'ts', DEFAULT_FENCE_LABELS, { copy: false })
+  assert.match(html, /class="language-ts"/u)
+  assert.match(html, /class="lang"/u)
+  assert.doesNotMatch(html, /data-dsh-mdit-copy/u)
 })

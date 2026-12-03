@@ -8,8 +8,7 @@
  */
 import { useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { escapeHtml } from '../render/escape.ts'
-import { highlightFence } from '../render/highlight.ts'
+import { renderFenceHtml } from '../render/plugins/fence.ts'
 
 /** Localized button labels and tooltips. */
 export interface DemoLabels {
@@ -90,8 +89,8 @@ export function DemoShell({ source, descriptionHtml, labels, children }: DemoShe
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const sourceHtml = useMemo(
-    () => highlightFence(source, 'tsx') ?? `<pre class="shiki-plain"><code>${escapeHtml(source)}</code></pre>`,
-    [source],
+    () => renderFenceHtml(source, 'tsx', { copy: copyLabel.copy, copied: copyLabel.copied }, { copy: false }),
+    [source, copyLabel.copy, copyLabel.copied],
   )
 
   const copyCode = (): void => {

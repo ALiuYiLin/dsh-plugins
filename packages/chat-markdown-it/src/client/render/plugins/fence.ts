@@ -23,6 +23,12 @@ export interface FenceLabels {
 /** Copy-button chrome used when the caller supplies none. */
 export const DEFAULT_FENCE_LABELS: FenceLabels = { copy: 'Copy code', copied: 'Copied' }
 
+/** Chrome toggles for a fence wrapper. */
+export interface FenceOptions {
+  /** Render the copy button; defaults to true. */
+  readonly copy?: boolean
+}
+
 /** Characters allowed in a fence language's class and label. */
 const LANG_PATTERN = /^[a-z0-9_+-]+$/u
 
@@ -62,17 +68,20 @@ export function fenceLabels(env: unknown): FenceLabels {
  * @param code - fence body, without the closing delimiter line.
  * @param lang - sanitized language word from {@link fenceLang}.
  * @param labels - localized copy-button chrome.
+ * @param options - chrome toggles for callers that supply their own toolbar.
  * @returns the wrapper markup for one fenced block.
  */
-export function renderFenceHtml(code: string, lang: string, labels: FenceLabels): string {
+export function renderFenceHtml(code: string, lang: string, labels: FenceLabels, options: FenceOptions = {}): string {
   if (lang === ISLAND_LANG) return renderIslandMarkup(REACT_ISLAND_KIND, code)
   const highlighted = highlightFence(code, lang)
   const body = highlighted ?? `<pre class="shiki-plain"><code>${escapeHtml(code)}</code></pre>`
   const name = lang === '' ? 'text' : lang
   const label = name.replace(/_/gu, ' ')
-  return `<div class="language-${name}">`
-    + `<button class="copy" type="button" title="${escapeHtml(labels.copy)}"`
-    + ` data-copied="${escapeHtml(labels.copied)}" data-dsh-mdit-copy></button>`
+  const copyButton = options.copy === false
+    ? ''
+    : `<button class="copy" type="button" title="${escapeHtml(labels.copy)}"`
+      + ` data-copied="${escapeHtml(labels.copied)}" data-dsh-mdit-copy></button>`
+  return `<div class="language-${name}">` + copyButton
     + `<span class="lang">${escapeHtml(label)}</span>`
     + `${body}</div>\n`
 }
