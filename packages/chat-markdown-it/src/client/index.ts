@@ -29,7 +29,7 @@ import codeSheet from './view/styles/components/vp-code.css'
 import docSheet from './view/styles/components/vp-doc.css'
 
 /** Package name; the browser kernel registers the bundle under this id. */
-const PACKAGE_NAME = '@dsh-plugins/chat-markdown-it'
+const PACKAGE_NAME = 'dsh-chat-markdown-it'
 
 /**
  * Stylesheet order: theme layers first, the row's own variables and overrides
@@ -85,6 +85,7 @@ export function apply(ctx: ClientContext): void {
     locale: NS,
   }, AssistantStepView))
 }
+
 
 
 

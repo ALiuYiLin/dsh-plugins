@@ -111,16 +111,19 @@ Build the bundle, then install its directory:
 
 ```sh
 pnpm install
-pnpm --filter @dsh-plugins/chat-markdown-it build
+pnpm --filter dsh-chat-markdown-it build
 ```
 
-In DeepSeek Harness open **Plugins** and add the local directory `packages/chat-markdown-it`, or install it through the Plugin Manager tool with that absolute directory as the target. The plugin row is `chat-markdown-it`.
+In DeepSeek Harness open **Plugins** and add the local directory `packages/chat-markdown-it`, or install it through the Plugin Manager tool with that absolute directory as the target. The plugin row is `chat-markdown-it`; the npm package is `dsh-chat-markdown-it`.
 
 Remove the bundle to restore the built-in renderer.
 
 ## Contract source
 
 `src/client/contracts.ts` mirrors the DeepSeek Harness browser contracts this bundle reads (`conversation.chat.node` and its `assistant-step` payload) as shipped with dsh 0.2.3-alpha.3. Re-read `@deepseek-ai/dsh-client-ui-chat` and `@deepseek-ai/dsh-client-ui-slots` after a dsh upgrade.
+
+
+
 
 
 

@@ -1,8 +1,8 @@
 {
-  "name": "@dsh-plugins/chat-markdown-it",
+  "name": "dsh-chat-markdown-it",
   "version": "0.5.0",
-  "private": true,
   "description": "Renders the DeepSeek Harness Chat assistant rows with a markdown-it pipeline instead of the built-in Micromark renderer.",
+  "license": "MIT",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -18,8 +18,22 @@
     "locale/*.json",
     "docs",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ALiuYiLin/dsh-plugins.git",
+    "directory": "packages/chat-markdown-it"
+  },
+  "homepage": "https://github.com/ALiuYiLin/dsh-plugins/tree/master/packages/chat-markdown-it",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=24"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -57,8 +71,3 @@
     "sucrase": "^3.35.1"
   }
 }
-
-
-
-
-

@@ -1,4 +1,5 @@
 - insert:
     - id: chat-markdown-it
-      name: '@dsh-plugins/chat-markdown-it'
+      name: 'dsh-chat-markdown-it'
       config: {}
+

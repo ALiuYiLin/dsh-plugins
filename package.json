@@ -12,12 +12,16 @@
     "typecheck": "pnpm -r run typecheck",
     "test": "pnpm -r run test",
     "verify": "pnpm run typecheck && pnpm run test && pnpm run build",
-    "clean": "pnpm -r run clean"
+    "clean": "pnpm -r run clean",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "changeset publish --tag latest"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "@types/react": "^19.3.3",
     "esbuild": "^0.28.2",
-    "typescript": "^6.0.0"
+    "typescript": "^6.0.0",
+    "@changesets/cli": "^3.1.0"
   }
 }

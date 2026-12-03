@@ -35,3 +35,8 @@ Each package under `packages/` is a DeepSeek Harness bundle:
 ## Contract pins
 
 Browser contracts consumed by these plugins are copied into each package as TypeScript interfaces, with the DeepSeek Harness version they mirror recorded at the top of the file. Re-read the owning DSH packages after a Harness upgrade.
+
+## Releasing
+
+Versioning and publishing use changesets and the release workflow; see [.changeset/README.md](.changeset/README.md).
+
