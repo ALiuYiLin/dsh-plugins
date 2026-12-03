@@ -160,3 +160,7 @@ jobs:
         uses: changesets/action/publish@v2
         with:
           pack-dir-artifact-id: ${{ needs.pack.outputs.pack-dir-artifact-id }}
+        env:
+          # Provenance needs the GitHub OIDC provider; a local publish has no
+          # provider and would fail with EUSAGE if the manifest requested it.
+          NPM_CONFIG_PROVENANCE: 'true'

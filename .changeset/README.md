@@ -43,6 +43,14 @@ credential (for example `npm publish` from a maintainer machine with
 `npm login`), then configure the trusted publisher above. Every later release
 runs through the workflow with OIDC only.
 
+A local publish must not request provenance: npm reports
+`Automatic provenance generation not supported for provider: null` when
+`publishConfig.provenance` is set outside a supported CI provider. The manifest
+therefore keeps only `publishConfig.access`, and the release workflow sets
+`NPM_CONFIG_PROVENANCE=true` on its publish step, where GitHub OIDC supplies the
+provider. If a manifest still requests provenance, publish once with
+`npm publish --provenance=false`.
+
 If the trusted publisher is configured with an **Environment**, add the same
 name to the publish job:
 

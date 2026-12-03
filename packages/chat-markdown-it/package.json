@@ -28,8 +28,7 @@
   },
   "homepage": "https://github.com/ALiuYiLin/dsh-plugins/tree/master/packages/chat-markdown-it",
   "publishConfig": {
-    "access": "public",
-    "provenance": true
+    "access": "public"
   },
   "engines": {
     "node": ">=24"
