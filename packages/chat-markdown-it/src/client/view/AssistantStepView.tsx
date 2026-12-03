@@ -57,7 +57,17 @@ export const AssistantStepView = memo(function AssistantStepView({
   const env = useMemo<MarkdownEnv>(() => ({
     copyLabel: copy.codeCopy,
     copiedLabel: copy.codeCopied,
-  }), [copy])
+    containerTitles: {
+      tip: t?.('container.tip') ?? 'TIP',
+      info: t?.('container.info') ?? 'INFO',
+      warning: t?.('container.warning') ?? 'WARNING',
+      danger: t?.('container.danger') ?? 'DANGER',
+      note: t?.('container.note') ?? 'NOTE',
+      important: t?.('container.important') ?? 'IMPORTANT',
+      caution: t?.('container.caution') ?? 'CAUTION',
+      details: t?.('container.details') ?? 'Details',
+    },
+  }), [copy, t])
   const running = data.status === 'running'
   const interrupted = data.status === 'interrupted'
   if (reasoning.length === 0 && response.length === 0 && !interrupted) return null
@@ -235,4 +245,5 @@ function formatUnknown(value: unknown, label: string): string {
     return label
   }
 }
+
 

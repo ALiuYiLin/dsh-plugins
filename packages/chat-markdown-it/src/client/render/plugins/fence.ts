@@ -11,6 +11,7 @@
 import type MarkdownIt from 'markdown-it'
 import { escapeHtml } from '../escape.ts'
 import { highlightFence } from '../highlight.ts'
+import { REACT_ISLAND_KIND, renderIslandMarkup } from '../island-markup.ts'
 import type { MarkdownEnv } from '../env.ts'
 
 /** Localized copy-button chrome. */
@@ -53,31 +54,6 @@ export function fenceLabels(env: unknown): FenceLabels {
 }
 
 /**
- * Encode an island body for the text-only script element that carries it.
- * @param text - author TSX source.
- * @returns its base64 UTF-8 encoding.
- */
-function encodeIslandSource(text: string): string {
-  const bytes = new TextEncoder().encode(text)
-  let binary = ''
-  for (const byte of bytes) binary += String.fromCharCode(byte)
-  return btoa(binary)
-}
-
-/**
- * Render an island: the author source stays inert inside a text-only script,
- * and the Client half mounts the compiled component into the sibling body.
- * @param code - author component body from the fence.
- * @returns the island markup.
- */
-function renderIsland(code: string): string {
-  return '<div class="dsh-mdit-island" data-dsh-island="">'
-    + `<script type="text/plain" data-dsh-island-source>${encodeIslandSource(code)}</script>`
-    + '<div class="dsh-mdit-island-body" data-dsh-island-body></div>'
-    + '</div>\n'
-}
-
-/**
  * Render one fenced block, highlighted when possible.
  *
  * This is the single fence HTML entry point: `applyFenceRenderer` calls it for
@@ -89,7 +65,7 @@ function renderIsland(code: string): string {
  * @returns the wrapper markup for one fenced block.
  */
 export function renderFenceHtml(code: string, lang: string, labels: FenceLabels): string {
-  if (lang === ISLAND_LANG) return renderIsland(code)
+  if (lang === ISLAND_LANG) return renderIslandMarkup(REACT_ISLAND_KIND, code)
   const highlighted = highlightFence(code, lang)
   const body = highlighted ?? `<pre class="shiki-plain"><code>${escapeHtml(code)}</code></pre>`
   const name = lang === '' ? 'text' : lang
@@ -112,3 +88,4 @@ export function applyFenceRenderer(md: MarkdownIt): void {
     return renderFenceHtml(token.content, fenceLang(token.info ?? ''), fenceLabels(env))
   }
 }
+

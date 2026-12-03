@@ -26,28 +26,36 @@ The replacement is a Slot cell shadow: the bundle registers the `assistant-step`
 - A streaming fence body is rebuilt on every chunk, highlighting included. Frozen prose blocks still only re-parse their tail.
 - Reference-style links and footnotes resolve document-wide, so a reference whose definition sits above the streaming freeze boundary renders literally until the reply settles and the full render replaces it.
 - A CRLF fence body or an indented fence opening keeps the ordinary tail parse instead of the fence fast path.
-- Author components cannot import modules or take props: the fence body is the component itself, and it is compiled separately for every settled row.
+- Author components cannot import modules or take props: the container body is the module itself, and it is compiled separately for every settled row.
 
-## Author components
+## Author components and callouts
 
-A fenced block tagged `jsx` is not code: its body is a React function body — hook calls and statements, then a `return` of the rendered tree — compiled by the Host half and mounted as a real component inside the assistant row.
+`::: react` carries an author module and renders its default export in place. The module may use the common React hooks and JSX without imports, and must end with `export default`:
 
 ````md
-```jsx
-const [count, setCount] = useState(0)
-return <button onClick={() => setCount(count + 1)}>clicked {count} times</button>
-```
+::: react
+function Counter() {
+  const [count, setCount] = useState(0)
+  return <button onClick={() => setCount(count + 1)}>clicked {count} times</button>
+}
+export default Counter
+:::
 ````
+
+A fenced block tagged `jsx` uses the same module contract, for when a fence reads better than a container.
+
+`::: tip` — and `info`, `warning`, `danger`, `note`, `important`, `caution`, `details` — is a callout: its body is ordinary Markdown, rendered inside the Client half's card component with a localized title or the title written after the name (`::: tip Custom`). Any other name renders as a generic card.
 
 How it runs:
 
-- The fence renders as an inert island: the source sits in a `text/plain` script element and an empty body waits for its component.
-- When the row settles, the Client half posts the body to `/dsh-markdown-it/compile` on the Host half, receives a module URL, imports the compiled ES module, and mounts it as a React root inside the island.
-- The module reads React from a page runtime the Client half installs, so the body may use the common hooks and JSX without imports.
+- Each container renders as an inert island: a `react` island carries the author module, a callout island carries its rendered HTML plus title. Neither executes as page markup.
+- When the row settles, the Client half posts a `react` module to `/dsh-markdown-it/compile` on the Host half and imports the compiled ES module, or mounts the callout card directly.
+- The compiled module reads React from a page runtime the Client half installs, so author code needs no imports.
 - Compiled modules live in Host memory for ten minutes; a page refresh recompiles from the message content.
-- A streaming row keeps its island empty, so a component never mounts against a partial body.
+- A streaming row keeps its islands empty, so a component never mounts against a partial body.
+- A nested callout mounts its inner islands after the outer card commits.
 
-**Security:** the compiled module executes with the page's privileges — it can reach `window`, `fetch`, and the DOM. Anything whose text enters the transcript (a model reply, a paste, a poisoned tool result) can therefore run code in the application. Use this renderer only where you accept that.
+**Security:** a `react` module executes with the page's privileges — it can reach `window`, `fetch`, and the DOM. Anything whose text enters the transcript (a model reply, a paste, a poisoned tool result) can therefore run code in the application. Use this renderer only where you accept that.
 ## Source layout
 
 `src/client/` splits by responsibility, and each test sits beside its subject:
@@ -95,4 +103,5 @@ Remove the bundle to restore the built-in renderer.
 ## Contract source
 
 `src/client/contracts.ts` mirrors the DeepSeek Harness browser contracts this bundle reads (`conversation.chat.node` and its `assistant-step` payload) as shipped with dsh 0.2.3-alpha.3. Re-read `@deepseek-ai/dsh-client-ui-chat` and `@deepseek-ai/dsh-client-ui-slots` after a dsh upgrade.
+
 

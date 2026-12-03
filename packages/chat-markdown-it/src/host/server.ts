@@ -7,7 +7,7 @@
  * page refresh recompiles from its own message content.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { compileComponent } from './compile.ts'
+import { compileModule } from './compile.ts'
 
 /** The subset of the Host WebServer service these routes use. */
 export interface HostWebServer {
@@ -93,7 +93,7 @@ export function registerIslandRoutes(webServer: HostWebServer): () => void {
           sendJson(res, 422, { error: 'code must be a non-empty string' })
           return
         }
-        const compiled = compileComponent(code)
+        const compiled = compileModule(code)
         const id = `${Date.now().toString(36)}-${(nextId += 1).toString(36)}`
         modules.set(id, { code: compiled, expires: Date.now() + MODULE_TTL_MS })
         sendJson(res, 200, { url: `${MODULE_PREFIX}/${id}.js` })
@@ -128,3 +128,4 @@ export function registerIslandRoutes(webServer: HostWebServer): () => void {
     modules.clear()
   }
 }
+

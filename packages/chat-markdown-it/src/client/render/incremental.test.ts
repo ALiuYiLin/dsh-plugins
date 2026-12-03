@@ -95,3 +95,6 @@ test('empty and whitespace-only input render nothing', () => {
 test('every prefix of a jsx fence matches a full render', () => {
   expectPrefixesMatchFullRender('前文\n\n```jsx\nconst [n, setN] = useState(0)\nreturn <button onClick={() => setN(n + 1)}>{n}</button>\n```\n\n后文\n')
 })
+test('every prefix of a document with containers matches a full render', () => {
+  expectPrefixesMatchFullRender('前文\n\n::: tip\n提示 **内容**\n:::\n\n::: react\nfunction A() { return <i>a</i> }\nexport default A\n:::\n\n后文\n')
+})

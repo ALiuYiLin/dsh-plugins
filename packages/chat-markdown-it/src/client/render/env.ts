@@ -4,4 +4,6 @@ export interface MarkdownEnv {
   readonly copyLabel?: string | undefined
   /** Localized label shown after a code block was copied. */
   readonly copiedLabel?: string | undefined
+  /** Localized callout titles, keyed by container kind. */
+  readonly containerTitles?: Readonly<Record<string, string>> | undefined
 }

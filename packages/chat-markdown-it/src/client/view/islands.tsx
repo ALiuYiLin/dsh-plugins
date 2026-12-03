@@ -1,26 +1,28 @@
 /**
- * Runtime loading of author components compiled by the Host half.
+ * Runtime loading of the components behind `:::` islands.
  *
- * A `jsx` fence renders as an inert island: the author body sits inside a
- * text-only script element and a body element waits for its component. Once a
- * settled row is on screen, this module posts each author body to the Host
- * compile route, imports the returned module, and mounts it as a React root
- * inside that body. Nothing here compiles or evaluates author source in the
- * page; the page only executes the module the Host produced.
+ * A `react` island carries an author module; the Host compiles it and the page
+ * imports the result. Every other kind carries rendered HTML plus a title and
+ * mounts the Client half's callout card. Nothing here compiles or evaluates
+ * author source in the page: the page only executes the module the Host
+ * produced, and cards only receive HTML the renderer already produced.
  */
 import { Component, createElement } from 'react'
 import type { ComponentType, ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Root } from 'react-dom/client'
 import * as ReactRuntime from 'react'
+import { ContainerCard } from './containers.tsx'
 
 /** Global the compiled modules read React from. */
 const RUNTIME_GLOBAL = '__dshMarkdownIslandRuntime'
-/** Host route that compiles one author body. */
+/** Host route that compiles one author module. */
 const COMPILE_URL = '/dsh-markdown-it/compile'
 const ISLAND_SELECTOR = '[data-dsh-island]'
 const BODY_SELECTOR = '[data-dsh-island-body]'
 const SOURCE_SELECTOR = 'script[data-dsh-island-source]'
+const MOUNTED_ATTRIBUTE = 'data-dsh-island-mounted'
+const REACT_KIND = 'react'
 
 /**
  * Install the React value compiled modules resolve at load time.
@@ -30,9 +32,9 @@ export function installIslandRuntime(): void {
 }
 
 /**
- * Decode the base64 UTF-8 author source.
- * @param encoded - base64 body from the island markup.
- * @returns the author TSX source.
+ * Decode the base64 UTF-8 island payload.
+ * @param encoded - base64 payload from the island markup.
+ * @returns the decoded text.
  */
 function decodeSource(encoded: string): string {
   const binary = atob(encoded)
@@ -42,8 +44,8 @@ function decodeSource(encoded: string): string {
 }
 
 /**
- * Ask the Host to compile one author body.
- * @param code - author TSX component body.
+ * Ask the Host to compile one author module.
+ * @param code - author module source ending in `export default`.
  * @returns the URL of the compiled module.
  */
 async function compile(code: string): Promise<string> {
@@ -61,6 +63,27 @@ async function compile(code: string): Promise<string> {
 
 // Kept behind a Function so the bundler leaves the runtime URL dynamic.
 const dynamicImport = new Function('url', 'return import(url)') as (url: string) => Promise<unknown>
+
+/** One callout island's payload. */
+interface ContainerPayload {
+  readonly title: string
+  readonly html: string
+}
+
+/**
+ * Parse a callout payload.
+ * @param source - decoded JSON text.
+ * @returns the title and body HTML.
+ * @throws when the payload is malformed.
+ */
+function parseContainerPayload(source: string): ContainerPayload {
+  const value: unknown = JSON.parse(source)
+  const record = value as { title?: unknown; html?: unknown } | null
+  if (record === null || typeof record.title !== 'string' || typeof record.html !== 'string') {
+    throw new Error('container payload is invalid')
+  }
+  return { title: record.title, html: record.html }
+}
 
 /** Error boundary: a failing component reports itself instead of taking the row down. */
 class IslandBoundary extends Component<{ readonly children: ReactNode }, { readonly error: string | null }> {
@@ -81,38 +104,70 @@ class IslandBoundary extends Component<{ readonly children: ReactNode }, { reado
 /**
  * Compile and mount every island inside a settled row.
  *
- * Rows re-render their HTML when the transcript changes; the returned cleanup
- * unmounts the roots so a replaced row cannot leave live components behind.
+ * A callout card injects its body after it commits, so nested islands mount
+ * through a follow-up scan of the mounted subtree. The returned cleanup
+ * unmounts every root, including the nested ones.
  * @param container - the rendered assistant document.
  * @returns a disposer unmounting every mounted island.
  */
 export function mountIslands(container: HTMLElement): () => void {
   let disposed = false
   const roots: Root[] = []
-  for (const island of container.querySelectorAll<HTMLElement>(ISLAND_SELECTOR)) {
-    const target = island.querySelector<HTMLElement>(BODY_SELECTOR)
-    const encoded = island.querySelector<HTMLScriptElement>(SOURCE_SELECTOR)?.textContent ?? ''
-    if (target === null || encoded === '') continue
-    void (async () => {
-      try {
-        const url = await compile(decodeSource(encoded))
-        const loaded = await dynamicImport(url) as { default?: ComponentType }
-        if (disposed) return
-        const Component = loaded.default
-        if (Component === undefined) throw new Error('compiled module has no component')
-        const root = createRoot(target)
-        roots.push(root)
-        root.render(createElement(IslandBoundary, null, createElement(Component)))
-      } catch (error) {
-        target.textContent = error instanceof Error ? error.message : String(error)
-        target.classList.add('dsh-mdit-island__error')
-      }
-    })()
+
+  const mountWithin = (scope: ParentNode): void => {
+    for (const island of scope.querySelectorAll<HTMLElement>(ISLAND_SELECTOR)) {
+      if (island.hasAttribute(MOUNTED_ATTRIBUTE)) continue
+      const target = island.querySelector<HTMLElement>(BODY_SELECTOR)
+      const encoded = island.querySelector<HTMLScriptElement>(SOURCE_SELECTOR)?.textContent ?? ''
+      if (target === null || encoded === '') continue
+      island.setAttribute(MOUNTED_ATTRIBUTE, '')
+      const kind = island.dataset.dshIslandKind ?? REACT_KIND
+      void (async () => {
+        try {
+          if (kind === REACT_KIND) {
+            const url = await compile(decodeSource(encoded))
+            const loaded = await dynamicImport(url) as { default?: ComponentType }
+            if (disposed) return
+            const Component = loaded.default
+            if (Component === undefined) throw new Error('compiled module has no component')
+            const root = createRoot(target)
+            roots.push(root)
+            root.render(createElement(IslandBoundary, null, createElement(Component)))
+          } else {
+            const payload = parseContainerPayload(decodeSource(encoded))
+            if (disposed) return
+            const root = createRoot(target)
+            roots.push(root)
+            root.render(createElement(
+              IslandBoundary,
+              null,
+              createElement(ContainerCard, { kind, title: payload.title, html: payload.html }),
+            ))
+          }
+          scheduleScan(target)
+        } catch (error) {
+          target.textContent = error instanceof Error ? error.message : String(error)
+          target.classList.add('dsh-mdit-island__error')
+        }
+      })()
+    }
   }
+
+  /** Scan a just-mounted subtree after React commits it (two frames: root commit, then HTML injection). */
+  const scheduleScan = (scope: ParentNode): void => {
+    const scan = (): void => {
+      if (!disposed) mountWithin(scope)
+    }
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => { requestAnimationFrame(scan) })
+    } else {
+      setTimeout(scan, 0)
+    }
+  }
+
+  mountWithin(container)
   return () => {
     disposed = true
     for (const root of roots) root.unmount()
   }
 }
-
-

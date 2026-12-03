@@ -58,7 +58,7 @@ test('compiles one component and serves the module to the page', async () => {
   try {
     const compileRoute = routes.get('/dsh-markdown-it/compile')
     assert.ok(compileRoute)
-    const compileRequest = requestDouble('POST', JSON.stringify({ code: 'return <b>hello</b>' }))
+    const compileRequest = requestDouble('POST', JSON.stringify({ code: 'function Hello() { return <b>hello</b> }\nexport default Hello' }))
     const compiled = responseDouble()
     await compileRoute.handler(compileRequest, compiled.response)
     assert.equal(compiled.recorded.status, 200)
@@ -120,3 +120,5 @@ test('answers 404 for an unknown module', async () => {
     dispose()
   }
 })
+
+

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import * as React from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { compileComponent } from './compile.ts'
+import { compileModule } from './compile.ts'
 
 /** Make the compiled module's runtime global resolvable in this process. */
 function installRuntime(): void {
@@ -15,11 +15,14 @@ async function load(code: string): Promise<{ default: React.ComponentType }> {
   return await import(url) as { default: React.ComponentType }
 }
 
-test('compiles hook state and JSX into a component', async () => {
+test('compiles hook state, JSX, and the default export', async () => {
   installRuntime()
-  const code = compileComponent([
-    'const [count] = useState(0)',
-    'return <div className="demo">count is : <>{count}</></div>',
+  const code = compileModule([
+    'function Counter() {',
+    '  const [count] = useState(0)',
+    '  return <div className="demo">count is : <>{count}</></div>',
+    '}',
+    'export default Counter',
   ].join('\n'))
   const module = await load(code)
   assert.equal(
@@ -30,16 +33,23 @@ test('compiles hook state and JSX into a component', async () => {
 
 test('compiles a component that uses effect and memo hooks', async () => {
   installRuntime()
-  const code = compileComponent([
-    'const [label] = useState("ready")',
-    'useEffect(() => {}, [label])',
-    'const text = useMemo(() => label.toUpperCase(), [label])',
-    'return <span>{text}</span>',
+  const code = compileModule([
+    'function Label() {',
+    '  const [label] = useState("ready")',
+    '  useEffect(() => {}, [label])',
+    '  const text = useMemo(() => label.toUpperCase(), [label])',
+    '  return <span>{text}</span>',
+    '}',
+    'export default Label',
   ].join('\n'))
   const module = await load(code)
   assert.equal(renderToStaticMarkup(React.createElement(module.default)), '<span>READY</span>')
 })
 
+test('rejects a module without a default export', () => {
+  assert.throws(() => compileModule('function Counter() { return <b>x</b> }'), /export default/u)
+})
+
 test('rejects invalid component source', () => {
-  assert.throws(() => compileComponent('return <div>'))
+  assert.throws(() => compileModule('export default function Broken() { return <div> }'))
 })

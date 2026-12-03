@@ -12,6 +12,7 @@ import { tasklist } from '@mdit/plugin-tasklist'
 import cjkFriendly from 'markdown-it-cjk-friendly'
 import type { MarkdownEnv } from './env.ts'
 import { applyFenceRenderer } from './plugins/fence.ts'
+import { applyContainers } from './plugins/containers.ts'
 import { applyExternalLinks } from './plugins/link.ts'
 import { applyTableTabindex } from './plugins/table.ts'
 
@@ -24,6 +25,7 @@ function createMarkdown(): MarkdownIt {
   md.use(cjkFriendly)
   md.use(tasklist, { disabled: true, label: false })
   md.use(footnote)
+  applyContainers(md)
   applyTableTabindex(md)
   applyExternalLinks(md)
   applyFenceRenderer(md)
@@ -42,3 +44,4 @@ export const markdown = createMarkdown()
 export function renderMarkdown(source: string, env: MarkdownEnv = {}): string {
   return markdown.render(source, { ...env })
 }
+

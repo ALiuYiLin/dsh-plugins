@@ -16,6 +16,14 @@ export const en: Record<string, string> = {
   unknownBlock: 'Unsupported block',
   codeCopy: 'Copy code',
   codeCopied: 'Copied',
+  'container.tip': 'TIP',
+  'container.info': 'INFO',
+  'container.warning': 'WARNING',
+  'container.danger': 'DANGER',
+  'container.note': 'NOTE',
+  'container.important': 'IMPORTANT',
+  'container.caution': 'CAUTION',
+  'container.details': 'Details',
 }
 
 /** Chinese chrome of the rendered row. */
@@ -26,4 +34,13 @@ export const zh: Record<string, string> = {
   unknownBlock: '无法渲染的内容块',
   codeCopy: '复制代码',
   codeCopied: '已复制',
+  'container.tip': '提示',
+  'container.info': '信息',
+  'container.warning': '警告',
+  'container.danger': '危险',
+  'container.note': '注意',
+  'container.important': '重要',
+  'container.caution': '小心',
+  'container.details': '详情',
 }
+
