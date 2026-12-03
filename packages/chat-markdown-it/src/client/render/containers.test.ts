@@ -66,3 +66,9 @@ test('a demo container keeps its description', () => {
   assert.equal(payload.path, 'index.tsx')
   assert.match(payload.description, /一个计数器/u)
 })
+test('a demo payload carries its loading label', () => {
+  const html = renderMarkdown(':::demo\nindex.tsx\n:::\n')
+  const payload = JSON.parse(islandPayload(html)) as { labels: { loading: string } }
+  assert.equal(typeof payload.labels.loading, 'string')
+  assert.notEqual(payload.labels.loading, '')
+})

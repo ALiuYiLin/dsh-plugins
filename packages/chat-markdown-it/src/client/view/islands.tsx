@@ -132,6 +132,7 @@ function parseDemoPayload(source: string): DemoPayload {
     path: record.path,
     description: typeof record.description === 'string' ? record.description : '',
     labels: {
+      loading: labelOf(labelRecord, 'loading'),
       open: labelOf(labelRecord, 'open'),
       openFailed: labelOf(labelRecord, 'openFailed'),
       copy: labelOf(labelRecord, 'copy'),
@@ -168,6 +169,23 @@ function parseContainerPayload(source: string): ContainerPayload {
     throw new Error('container payload is invalid')
   }
   return { title: record.title, html: record.html }
+}
+
+/**
+ * Replace an island body with the loading box shown while the Host bundles the
+ * demo and the page imports it.
+ * @param target - the island body.
+ * @param label - localized loading text.
+ */
+function showLoading(target: HTMLElement, label: string): void {
+  const box = document.createElement('div')
+  box.className = 'dsh-mdit-island__loading'
+  const spinner = document.createElement('span')
+  spinner.className = 'dsh-mdit-island__spinner'
+  const text = document.createElement('span')
+  text.textContent = label
+  box.append(spinner, text)
+  target.replaceChildren(box)
 }
 
 /** Error boundary: a failing component reports itself instead of taking the row down. */
@@ -212,6 +230,7 @@ export function mountIslands(container: HTMLElement): () => void {
           if (kind === DEMO_KIND) {
             const payload = parseDemoPayload(decodeSource(encoded))
             if (payload.path.trim() === '') throw new Error('demo path is empty')
+            showLoading(target, payload.labels.loading)
             const { url, source, entry } = await compileDemo(payload)
             const loaded = await dynamicImport(url) as { default?: ComponentType }
             if (disposed) return
@@ -278,6 +297,7 @@ export function mountIslands(container: HTMLElement): () => void {
     for (const root of roots) root.unmount()
   }
 }
+
 
 
 

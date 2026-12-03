@@ -69,6 +69,7 @@ export const AssistantStepView = memo(function AssistantStepView({
     },
     request: { turn: data.turn, step: data.step },
     demoLabels: {
+      loading: t?.('demo.loading') ?? 'Loading demo…',
       open: t?.('demo.open') ?? 'Open',
       openFailed: t?.('demo.openFailed') ?? 'Could not open the file',
       copy: t?.('demo.copy') ?? 'Copy code',
@@ -255,6 +256,7 @@ function formatUnknown(value: unknown, label: string): string {
     return label
   }
 }
+
 
 
 

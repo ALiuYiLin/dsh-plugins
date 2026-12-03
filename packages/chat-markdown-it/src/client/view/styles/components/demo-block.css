@@ -64,6 +64,31 @@
   background: var(--vp-c-bg-alt);
 }
 
+.dsh-mdit-island__loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 96px;
+  padding: 1rem 1.25rem;
+  border: 1px dashed var(--vp-c-divider, #e2e2e3);
+  border-radius: 0.75rem;
+  color: var(--vp-c-text-3, #929295);
+  font-size: 0.875rem;
+}
+
+.dsh-mdit-island__spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 999px;
+  animation: dsh-mdit-island-spin 0.8s linear infinite;
+}
+
+@keyframes dsh-mdit-island-spin {
+  to { transform: rotate(360deg); }
+}
+
 .demo-block__error {
   padding: 6px 10px;
   border-top: 1px solid var(--vp-c-divider);
@@ -107,5 +132,6 @@
 }
 
 }
+
 
 

@@ -12,6 +12,7 @@ import { renderFenceHtml } from '../render/plugins/fence.ts'
 
 /** Localized button labels and tooltips. */
 export interface DemoLabels {
+  readonly loading: string
   readonly open: string
   readonly openFailed: string
   readonly copy: string
@@ -23,6 +24,7 @@ export interface DemoLabels {
 
 /** Default labels when the renderer supplies none. */
 export const DEFAULT_DEMO_LABELS: DemoLabels = {
+  loading: 'Loading demo…',
   open: 'Open',
   openFailed: 'Could not open the file',
   copy: 'Copy code',
@@ -187,3 +189,4 @@ export function DemoShell({ source, entry, descriptionHtml, labels, children }: 
     </>
   )
 }
+

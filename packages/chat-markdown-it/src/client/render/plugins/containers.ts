@@ -69,6 +69,7 @@ function renderContainer(
       path: demoPath,
       description: descriptionHtml,
       labels: {
+        loading: demoLabel('demo.loading', env.demoLabels?.loading ?? 'Loading demo…'),
         open: demoLabel('demo.open', env.demoLabels?.open ?? 'Open'),
         openFailed: demoLabel('demo.openFailed', env.demoLabels?.openFailed ?? 'Could not open the file'),
         copy: demoLabel('demo.copy', env.demoLabels?.copy ?? 'Copy code'),
@@ -138,6 +139,7 @@ export function applyContainers(md: MarkdownIt): void {
     return renderContainer(token, env as MarkdownEnv, md)
   }
 }
+
 
 
 
