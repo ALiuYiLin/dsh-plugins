@@ -68,6 +68,13 @@ export const AssistantStepView = memo(function AssistantStepView({
       details: t?.('container.details') ?? 'Details',
     },
     request: { turn: data.turn, step: data.step },
+    demoLabels: {
+      copy: t?.('demo.copy') ?? 'Copy code',
+      copied: t?.('demo.copied') ?? 'Copied',
+      viewSource: t?.('demo.viewSource') ?? 'View source',
+      hideSource: t?.('demo.hideSource') ?? 'Hide source',
+      collapse: t?.('demo.collapse') ?? 'Collapse code',
+    },
   }), [copy, t, data.turn, data.step])
   const running = data.status === 'running'
   const interrupted = data.status === 'interrupted'
@@ -246,6 +253,7 @@ function formatUnknown(value: unknown, label: string): string {
     return label
   }
 }
+
 
 
 

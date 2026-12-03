@@ -24,6 +24,11 @@ export const en: Record<string, string> = {
   'container.important': 'IMPORTANT',
   'container.caution': 'CAUTION',
   'container.details': 'Details',
+  'demo.copy': 'Copy code',
+  'demo.copied': 'Copied',
+  'demo.viewSource': 'View source',
+  'demo.hideSource': 'Hide source',
+  'demo.collapse': 'Collapse code',
 }
 
 /** Chinese chrome of the rendered row. */
@@ -42,5 +47,11 @@ export const zh: Record<string, string> = {
   'container.important': '重要',
   'container.caution': '小心',
   'container.details': '详情',
+  'demo.copy': '复制代码',
+  'demo.copied': '已复制',
+  'demo.viewSource': '查看源码',
+  'demo.hideSource': '隐藏源码',
+  'demo.collapse': '收起代码',
 }
+
 

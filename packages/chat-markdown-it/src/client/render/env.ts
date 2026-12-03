@@ -8,5 +8,8 @@ export interface MarkdownEnv {
   readonly containerTitles?: Readonly<Record<string, string>> | undefined
   /** The assistant message request, used to resolve relative demo paths. */
   readonly request?: { readonly turn: number; readonly step: number } | undefined
+  /** Localized demo card button labels. */
+  readonly demoLabels?: Readonly<Record<string, string>> | undefined
 }
+
 

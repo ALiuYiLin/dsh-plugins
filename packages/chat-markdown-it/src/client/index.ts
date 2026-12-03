@@ -23,6 +23,7 @@ import utilsSheet from './view/styles/utils.css'
 import varsSheet from './view/styles/vars.css'
 import codeGroupSheet from './view/styles/components/vp-code-group.css'
 import customBlockSheet from './view/styles/components/custom-block.css'
+import demoBlockSheet from './view/styles/components/demo-block.css'
 import codeSheet from './view/styles/components/vp-code.css'
 import docSheet from './view/styles/components/vp-doc.css'
 
@@ -43,6 +44,7 @@ const SHEETS: readonly { readonly name: string; readonly css: string }[] = [
   { name: 'vp-code', css: codeSheet },
   { name: 'vp-code-group', css: codeGroupSheet },
   { name: 'custom-block', css: customBlockSheet },
+  { name: 'demo-block', css: demoBlockSheet },
   { name: 'vp-doc', css: docSheet },
   { name: 'row', css: rowSheet },
 ]
@@ -79,5 +81,6 @@ export function apply(ctx: ClientContext): void {
     locale: NS,
   }, AssistantStepView))
 }
+
 
 

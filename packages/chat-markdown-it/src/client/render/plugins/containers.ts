@@ -62,7 +62,14 @@ function renderContainer(
   if (kind === REACT_ISLAND_KIND) return renderIslandMarkup(REACT_ISLAND_KIND, token.content)
   if (kind === DEMO_ISLAND_KIND) {
     const demoPath = token.content.trim()
-    return renderIslandMarkup(DEMO_ISLAND_KIND, JSON.stringify({ path: demoPath, request: env.request }))
+    const description = (token.meta as { readonly title?: string } | undefined)?.title ?? ''
+    const descriptionHtml = description === '' ? '' : md.render(description, env).trim()
+    return renderIslandMarkup(DEMO_ISLAND_KIND, JSON.stringify({
+      path: demoPath,
+      description: descriptionHtml,
+      labels: env.demoLabels,
+      request: env.request,
+    }))
   }
   const authored = (token.meta as { readonly title?: string } | undefined)?.title ?? ''
   const title = authored === '' ? containerTitle(kind, env) : authored
@@ -122,6 +129,7 @@ export function applyContainers(md: MarkdownIt): void {
     return renderContainer(token, env as MarkdownEnv, md)
   }
 }
+
 
 
 

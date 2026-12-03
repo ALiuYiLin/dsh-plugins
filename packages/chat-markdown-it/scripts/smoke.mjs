@@ -75,7 +75,7 @@ registered.module.apply({
   },
 })
 
-assert.equal(styleTags.length, 10, 'every bundled stylesheet must be installed')
+assert.equal(styleTags.length, 11, 'every bundled stylesheet must be installed')
 for (const tag of styleTags) {
   assert.equal(tag.dataset.plugin, packageJson.name, 'every stylesheet must name its plugin')
   assert.ok(
@@ -160,4 +160,5 @@ assert.match(reasoningOnly, /thinking/u, 'the reasoning occurrence must draw the
 assert.doesNotMatch(reasoningOnly, /reply/u, 'the reasoning occurrence must not draw the reply')
 
 console.log('browser bundle smoke test passed')
+
 

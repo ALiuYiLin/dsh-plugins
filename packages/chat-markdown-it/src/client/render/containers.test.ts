@@ -60,3 +60,9 @@ test('a demo container carries its path and request identity', () => {
   assert.equal(payload.path, 'index.tsx')
   assert.deepEqual(payload.request, { turn: 2, step: 3 })
 })
+test('a demo container keeps its description', () => {
+  const html = renderMarkdown(':::demo 一个计数器\nindex.tsx\n:::\n', { request: { turn: 1, step: 2 } })
+  const payload = JSON.parse(islandPayload(html)) as { path: string; description: string }
+  assert.equal(payload.path, 'index.tsx')
+  assert.match(payload.description, /一个计数器/u)
+})

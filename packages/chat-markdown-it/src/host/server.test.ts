@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { mkdtemp, mkdir, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { registerIslandRoutes } from './server.ts'
 import type { HostWebServer } from './server.ts'
 
@@ -121,6 +123,30 @@ test('answers 404 for an unknown module', async () => {
     dispose()
   }
 })
-
-
-
+test('bundles a demo entry and returns its source', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-demo-route-'))
+  const dir = join(root, 'ws', 't1s1')
+  await mkdir(dir, { recursive: true })
+  await writeFile(join(dir, 'index.tsx'), 'export default function Demo() { return <b>route demo</b> }')
+  const routes = new Map<string, Parameters<HostWebServer['register']>[0]>()
+  const webServer: HostWebServer = {
+    register(route) {
+      routes.set(route.path, route)
+      return () => {}
+    },
+  }
+  const dispose = registerIslandRoutes(webServer, root)
+  try {
+    const demoRoute = routes.get('/dsh-markdown-it/demo')
+    assert.ok(demoRoute)
+    const request = requestDouble('POST', JSON.stringify({ path: 'index.tsx', turn: 1, step: 1 }))
+    const response = responseDouble()
+    await demoRoute.handler(request, response.response)
+    assert.equal(response.recorded.status, 200)
+    const value = JSON.parse(response.recorded.body) as { url: string; source: string }
+    assert.match(value.url, /^\/dsh-markdown-it\/module\//u)
+    assert.match(value.source, /route demo/u)
+  } finally {
+    dispose()
+  }
+})

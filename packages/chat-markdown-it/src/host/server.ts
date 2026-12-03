@@ -7,6 +7,7 @@
  * file; the URL serves the compiled ES module. Modules live in process memory
  * only, so a page refresh recompiles from its own message content.
  */
+import { readFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { compileModule } from './compile.ts'
 import { buildDemo, resolveDemoEntry } from './demo.ts'
@@ -133,7 +134,8 @@ export function registerIslandRoutes(webServer: HostWebServer, demoRoot: string)
           sendJson(res, 422, { error: 'demo build failed', errors: built.errors })
           return
         }
-        sendJson(res, 200, { url: retain(built.code) })
+        const source = await readFile(entry, 'utf8')
+        sendJson(res, 200, { url: retain(built.code), source })
       } catch (error) {
         sendJson(res, 404, { error: error instanceof Error ? error.message : 'demo lookup failed' })
       }
@@ -166,4 +168,5 @@ export function registerIslandRoutes(webServer: HostWebServer, demoRoot: string)
     modules.clear()
   }
 }
+
 

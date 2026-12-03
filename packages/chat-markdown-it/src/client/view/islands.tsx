@@ -14,6 +14,8 @@ import type { Root } from 'react-dom/client'
 import * as ReactRuntime from 'react'
 import * as jsxRuntime from 'react/jsx-runtime'
 import { ContainerCard } from './containers.tsx'
+import { DEFAULT_DEMO_LABELS, DemoShell } from './DemoShell.tsx'
+import type { DemoLabels } from './DemoShell.tsx'
 
 /** Global the compiled modules read React from. */
 const RUNTIME_GLOBAL = '__dshMarkdownIslandRuntime'
@@ -72,6 +74,8 @@ const dynamicImport = new Function('url', 'return import(url)') as (url: string)
 interface DemoPayload {
   readonly path: string
   readonly request?: { readonly turn?: number; readonly step?: number } | undefined
+  readonly description: string
+  readonly labels: DemoLabels
 }
 
 /**
@@ -79,7 +83,7 @@ interface DemoPayload {
  * @param payload - entry path plus the request identity for relative paths.
  * @returns the URL of the bundled module.
  */
-async function compileDemo(payload: DemoPayload): Promise<string> {
+async function compileDemo(payload: DemoPayload): Promise<{ url: string; source: string }> {
   const body: { path: string; turn?: number; step?: number } = { path: payload.path }
   if (payload.request?.turn !== undefined) body.turn = payload.request.turn
   if (payload.request?.step !== undefined) body.step = payload.request.step
@@ -96,22 +100,43 @@ async function compileDemo(payload: DemoPayload): Promise<string> {
   }
   const url = (value as { url?: unknown } | null)?.url
   if (typeof url !== 'string') throw new Error('demo response has no url')
-  return url
+  const source = (value as { source?: unknown } | null)?.source
+  return { url, source: typeof source === 'string' ? source : '' }
+}
+
+/**
+ * Read one localized label, falling back to the English default.
+ * @param record - the payload labels object.
+ * @param key - label key.
+ * @returns the label text.
+ */
+function labelOf(record: Record<string, unknown>, key: keyof DemoLabels): string {
+  const value = record[key]
+  return typeof value === 'string' ? value : DEFAULT_DEMO_LABELS[key]
 }
 
 /**
  * Parse a demo island's payload.
  * @param source - decoded JSON text.
- * @returns the entry path and request identity.
+ * @returns the entry path, request identity, description, and labels.
  * @throws when the payload is malformed.
  */
 function parseDemoPayload(source: string): DemoPayload {
   const value: unknown = JSON.parse(source)
-  const record = value as { path?: unknown; request?: unknown } | null
+  const record = value as { path?: unknown; request?: unknown; description?: unknown; labels?: unknown } | null
   if (record === null || typeof record.path !== 'string') throw new Error('demo payload is invalid')
   const request = record.request as { turn?: unknown; step?: unknown } | null | undefined
+  const labelRecord = (record.labels ?? {}) as Record<string, unknown>
   return {
     path: record.path,
+    description: typeof record.description === 'string' ? record.description : '',
+    labels: {
+      copy: labelOf(labelRecord, 'copy'),
+      copied: labelOf(labelRecord, 'copied'),
+      viewSource: labelOf(labelRecord, 'viewSource'),
+      hideSource: labelOf(labelRecord, 'hideSource'),
+      collapse: labelOf(labelRecord, 'collapse'),
+    },
     ...(request === null || request === undefined ? {} : {
       request: {
         ...(typeof request.turn === 'number' ? { turn: request.turn } : {}),
@@ -184,14 +209,24 @@ export function mountIslands(container: HTMLElement): () => void {
           if (kind === DEMO_KIND) {
             const payload = parseDemoPayload(decodeSource(encoded))
             if (payload.path.trim() === '') throw new Error('demo path is empty')
-            const url = await compileDemo(payload)
+            const { url, source } = await compileDemo(payload)
             const loaded = await dynamicImport(url) as { default?: ComponentType }
             if (disposed) return
             const Component = loaded.default
             if (Component === undefined) throw new Error('demo module has no default component')
             const root = createRoot(target)
             roots.push(root)
-            root.render(createElement(IslandBoundary, null, createElement(Component)))
+            root.render(createElement(
+              IslandBoundary,
+              null,
+              createElement(DemoShell, {
+                source,
+                descriptionHtml: payload.description,
+                labels: payload.labels,
+                children: createElement(Component),
+              }),
+            ))
+            scheduleScan(target)
           } else if (kind === REACT_KIND) {
             const url = await compile(decodeSource(encoded))
             const loaded = await dynamicImport(url) as { default?: ComponentType }
@@ -239,3 +274,5 @@ export function mountIslands(container: HTMLElement): () => void {
     for (const root of roots) root.unmount()
   }
 }
+
+
