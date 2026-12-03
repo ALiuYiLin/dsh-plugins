@@ -1,6 +1,6 @@
 {
   "name": "dsh-chat-markdown-it",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Renders the DeepSeek Harness Chat assistant rows with a markdown-it pipeline instead of the built-in Micromark renderer.",
   "license": "MIT",
   "type": "module",
