@@ -8,11 +8,15 @@
  */
 import { spawn } from 'node:child_process'
 
-/** Platform command that hands a path to the default application. */
-function openerCommand(): string {
-  if (process.platform === 'win32') return 'explorer.exe'
-  if (process.platform === 'darwin') return 'open'
-  return 'xdg-open'
+/** One spawn invocation for the platform default opener. */
+function openerInvocation(entry: string): { command: string; args: string[] } {
+  if (process.platform === 'win32') {
+    // `start` runs the shell's association handler, which shows the system
+    // "choose an app" dialog when the file type has no association.
+    return { command: 'cmd.exe', args: ['/d', '/s', '/c', `start "" "${entry}"`] }
+  }
+  if (process.platform === 'darwin') return { command: 'open', args: [entry] }
+  return { command: 'xdg-open', args: [entry] }
 }
 
 /**
@@ -22,7 +26,8 @@ function openerCommand(): string {
  */
 export function openWithDefaultApp(entry: string): Promise<void> {
   return new Promise((resolve, reject) => {
-    const child = spawn(openerCommand(), [entry], { detached: true, stdio: 'ignore', windowsHide: true })
+    const { command, args } = openerInvocation(entry)
+    const child = spawn(command, args, { detached: true, stdio: 'ignore', windowsHide: true })
     child.once('error', reject)
     child.once('spawn', () => {
       child.unref()

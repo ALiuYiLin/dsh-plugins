@@ -95,6 +95,12 @@ export interface LocaleService {
    * @returns disposer removing the dictionaries.
    */
   register(namespace: string, dictionaries: Record<string, Record<string, string>>): () => void
+  /**
+   * Bind a namespace to a translator that reads the active locale per call.
+   * @param namespace - locale namespace owned by this bundle.
+   * @returns the translator.
+   */
+  bind(namespace: string): Translate
 }
 
 /** The Cordis client context subset this bundle uses. */

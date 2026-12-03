@@ -201,3 +201,29 @@ test('refuses to open a path outside the demo root', async () => {
     dispose()
   }
 })
+test('reports an opener failure', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-demo-open-'))
+  const dir = join(root, 'ws', 't1s1')
+  await mkdir(dir, { recursive: true })
+  const entry = join(dir, 'index.tsx')
+  await writeFile(entry, 'export default function Demo() { return <b>x</b> }')
+  const routes = new Map<string, Parameters<HostWebServer['register']>[0]>()
+  const webServer: HostWebServer = {
+    register(route) {
+      routes.set(route.path, route)
+      return () => {}
+    },
+  }
+  const dispose = registerIslandRoutes(webServer, root, { openPath: async () => { throw new Error('no handler') } })
+  try {
+    const openRoute = routes.get('/dsh-markdown-it/open')
+    assert.ok(openRoute)
+    const request = requestDouble('POST', JSON.stringify({ entry }))
+    const response = responseDouble()
+    await openRoute.handler(request, response.response)
+    assert.equal(response.recorded.status, 500)
+    assert.match(response.recorded.body, /no handler/u)
+  } finally {
+    dispose()
+  }
+})

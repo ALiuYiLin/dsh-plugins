@@ -13,6 +13,7 @@ import { renderFenceHtml } from '../render/plugins/fence.ts'
 /** Localized button labels and tooltips. */
 export interface DemoLabels {
   readonly open: string
+  readonly openFailed: string
   readonly copy: string
   readonly copied: string
   readonly viewSource: string
@@ -23,6 +24,7 @@ export interface DemoLabels {
 /** Default labels when the renderer supplies none. */
 export const DEFAULT_DEMO_LABELS: DemoLabels = {
   open: 'Open',
+  openFailed: 'Could not open the file',
   copy: 'Copy code',
   copied: 'Copied',
   viewSource: 'View source',
@@ -101,6 +103,7 @@ export function DemoShell({ source, entry, descriptionHtml, labels, children }: 
   const copyLabel = labels ?? DEFAULT_DEMO_LABELS
   const [sourceVisible, setSourceVisible] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [openError, setOpenError] = useState<string | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const sourceHtml = useMemo(
@@ -113,7 +116,15 @@ export function DemoShell({ source, entry, descriptionHtml, labels, children }: 
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ entry }),
-    }).catch(() => undefined)
+    }).then(async response => {
+      if (response.ok) {
+        setOpenError(null)
+        return
+      }
+      const value = await response.json().catch(() => undefined)
+      const message = (value as { error?: unknown } | null)?.error
+      setOpenError(typeof message === 'string' ? message : copyLabel.openFailed)
+    }, () => { setOpenError(copyLabel.openFailed) })
   }
 
   const copyCode = (): void => {
@@ -161,6 +172,7 @@ export function DemoShell({ source, entry, descriptionHtml, labels, children }: 
             <CodeIcon />
           </button>
         </div>
+        {openError === null ? null : <div className="demo-block__error" role="alert">{openError}</div>}
         <div className="demo-block__source" hidden={!sourceVisible} dangerouslySetInnerHTML={{ __html: sourceHtml }} />
         <button
           type="button"

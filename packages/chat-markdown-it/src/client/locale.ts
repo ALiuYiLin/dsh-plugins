@@ -25,6 +25,7 @@ export const en: Record<string, string> = {
   'container.caution': 'CAUTION',
   'container.details': 'Details',
   'demo.open': 'Open',
+  'demo.openFailed': 'Could not open the file',
   'demo.copy': 'Copy code',
   'demo.copied': 'Copied',
   'demo.viewSource': 'View source',
@@ -49,12 +50,14 @@ export const zh: Record<string, string> = {
   'container.caution': '小心',
   'container.details': '详情',
   'demo.open': '打开',
+  'demo.openFailed': '无法打开文件',
   'demo.copy': '复制代码',
   'demo.copied': '已复制',
   'demo.viewSource': '查看源码',
   'demo.hideSource': '隐藏源码',
   'demo.collapse': '收起代码',
 }
+
 
 
 

@@ -8,6 +8,7 @@
 import type MarkdownIt from 'markdown-it'
 import type { MarkdownEnv } from '../env.ts'
 import { DEMO_ISLAND_KIND, REACT_ISLAND_KIND, renderIslandMarkup } from '../island-markup.ts'
+import { demoLabel } from '../demo-labels.ts'
 
 /** Callout kinds the Client half ships a card for. */
 export const CONTAINER_KINDS = [
@@ -67,7 +68,15 @@ function renderContainer(
     return renderIslandMarkup(DEMO_ISLAND_KIND, JSON.stringify({
       path: demoPath,
       description: descriptionHtml,
-      labels: env.demoLabels,
+      labels: {
+        open: demoLabel('demo.open', env.demoLabels?.open ?? 'Open'),
+        openFailed: demoLabel('demo.openFailed', env.demoLabels?.openFailed ?? 'Could not open the file'),
+        copy: demoLabel('demo.copy', env.demoLabels?.copy ?? 'Copy code'),
+        copied: demoLabel('demo.copied', env.demoLabels?.copied ?? 'Copied'),
+        viewSource: demoLabel('demo.viewSource', env.demoLabels?.viewSource ?? 'View source'),
+        hideSource: demoLabel('demo.hideSource', env.demoLabels?.hideSource ?? 'Hide source'),
+        collapse: demoLabel('demo.collapse', env.demoLabels?.collapse ?? 'Collapse code'),
+      },
       request: env.request,
     }))
   }
@@ -129,6 +138,7 @@ export function applyContainers(md: MarkdownIt): void {
     return renderContainer(token, env as MarkdownEnv, md)
   }
 }
+
 
 
 

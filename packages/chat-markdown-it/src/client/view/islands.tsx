@@ -133,6 +133,7 @@ function parseDemoPayload(source: string): DemoPayload {
     description: typeof record.description === 'string' ? record.description : '',
     labels: {
       open: labelOf(labelRecord, 'open'),
+      openFailed: labelOf(labelRecord, 'openFailed'),
       copy: labelOf(labelRecord, 'copy'),
       copied: labelOf(labelRecord, 'copied'),
       viewSource: labelOf(labelRecord, 'viewSource'),
@@ -277,5 +278,6 @@ export function mountIslands(container: HTMLElement): () => void {
     for (const root of roots) root.unmount()
   }
 }
+
 
 

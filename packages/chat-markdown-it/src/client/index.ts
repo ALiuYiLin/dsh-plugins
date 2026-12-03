@@ -14,6 +14,7 @@
 import type { ClientContext } from './contracts.ts'
 import { AssistantStepView } from './view/AssistantStepView.tsx'
 import { installIslandRuntime } from './view/islands.tsx'
+import { setDemoTranslator } from './render/demo-labels.ts'
 import { NS, en, zh } from './locale.ts'
 import baseSheet from './view/styles/base.css'
 import fontsSheet from './view/styles/fonts.css'
@@ -74,6 +75,9 @@ export function apply(ctx: ClientContext): void {
     }
   })
   ctx.effect(() => ctx.locale.register(NS, { en, zh }))
+  // Island labels are built in the renderer, so keep a namespace translator
+  // that reads the active locale even when the Slot's 	 seat is absent.
+  setDemoTranslator(typeof ctx.locale.bind === 'function' ? ctx.locale.bind(NS) : undefined)
   ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
     name: 'conversation.chat.node',
     key: 'assistant-step',
@@ -81,6 +85,9 @@ export function apply(ctx: ClientContext): void {
     locale: NS,
   }, AssistantStepView))
 }
+
+
+
 
 
 

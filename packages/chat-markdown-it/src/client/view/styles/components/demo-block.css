@@ -64,6 +64,13 @@
   background: var(--vp-c-bg-alt);
 }
 
+.demo-block__error {
+  padding: 6px 10px;
+  border-top: 1px solid var(--vp-c-divider);
+  color: var(--vp-c-danger-1, #d5393b);
+  font-size: 13px;
+}
+
 .demo-block__source {
   max-height: 420px;
   overflow: auto;
@@ -100,4 +107,5 @@
 }
 
 }
+
 
