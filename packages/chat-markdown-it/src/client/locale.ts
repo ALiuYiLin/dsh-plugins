@@ -1,0 +1,25 @@
+/**
+ * Locale resources of the replacement renderer.
+ *
+ * The namespace is owned by this bundle; `locale/en.json` and `locale/zh.json`
+ * carry the Plugin Manager metadata and never reach a component.
+ */
+
+/** Locale namespace owned by this bundle. */
+export const NS = 'chat-markdown-it'
+
+/** English chrome of the rendered row. */
+export const en: Record<string, string> = {
+  reasoning: 'Reasoning',
+  stopped: 'Stopped',
+  imageLoading: 'Loading image…',
+  unknownBlock: 'Unsupported block',
+}
+
+/** Chinese chrome of the rendered row. */
+export const zh: Record<string, string> = {
+  reasoning: '思考过程',
+  stopped: '已停止',
+  imageLoading: '正在加载图片…',
+  unknownBlock: '无法渲染的内容块',
+}

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "markdown-it 聊天渲染器",
+    "description": "用 markdown-it 替换内置 Micromark 管线来渲染助手回复，接管回复正文与思考过程的渲染。",
+    "detail": "docs/DETAIL.md"
+  }
+}

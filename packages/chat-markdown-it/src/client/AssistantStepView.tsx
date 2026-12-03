@@ -1,0 +1,170 @@
+import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
+import type { AssistantBlock, AssistantStepProps, ImageAttachmentRef, MessageImageLoader } from './contracts.ts'
+import { selectBlocks, summarizeReasoning } from './blocks.ts'
+import { renderMarkdown } from './markdown.ts'
+
+/** Localized copy the row needs; the locale seat normally supplies it. */
+interface RowCopy {
+  readonly reasoning: string
+  readonly stopped: string
+  readonly imageLoading: string
+  readonly unknownBlock: string
+}
+
+/** Copy used when the renderer runs without the bundle's locale seat. */
+const FALLBACK_COPY: RowCopy = {
+  reasoning: 'Reasoning',
+  stopped: 'Stopped',
+  imageLoading: 'Loading image…',
+  unknownBlock: 'Unsupported block',
+}
+
+/**
+ * Replacement renderer for the `assistant-step` Chat node.
+ *
+ * The Chat flow dispatches this node by kind, so the component receives the
+ * node, the requested `groupPart`, the Session image loader, and the locale
+ * seat. Streaming and settled replies share the component: markdown-it renders
+ * the accumulated text on every update.
+ * @param props - Slot renderer props of the keyed `conversation.chat.node` cell.
+ * @returns the assistant row, or null when the node has nothing to draw.
+ */
+export const AssistantStepView = memo(function AssistantStepView({
+  node, groupPart, loadImage, t,
+}: AssistantStepProps): ReactNode {
+  const data = node.data
+  const { reasoning, response } = useMemo(() => selectBlocks(data.blocks, groupPart), [data.blocks, groupPart])
+  const copy = useMemo<RowCopy>(() => ({
+    reasoning: t?.('reasoning') ?? FALLBACK_COPY.reasoning,
+    stopped: t?.('stopped') ?? FALLBACK_COPY.stopped,
+    imageLoading: t?.('imageLoading') ?? FALLBACK_COPY.imageLoading,
+    unknownBlock: t?.('unknownBlock') ?? FALLBACK_COPY.unknownBlock,
+  }), [t])
+  const running = data.status === 'running'
+  const interrupted = data.status === 'interrupted'
+  if (reasoning.length === 0 && response.length === 0 && !interrupted) return null
+  return (
+    <div className="dsh-mdit" data-dsh-markdown-it="" data-status={data.status}>
+      {reasoning.map((block, index) => (
+        <details className="dsh-mdit-think" key={`reasoning-${index}`}>
+          <summary className="dsh-mdit-think__summary">
+            {summarizeReasoning(block.text) || copy.reasoning}
+            {running ? '…' : ''}
+          </summary>
+          <div className="dsh-mdit-think__body">
+            <MarkdownBlock text={block.text} compact />
+          </div>
+        </details>
+      ))}
+      {response.map((block, index) => (
+        <BlockView key={`block-${index}`} block={block} loadImage={loadImage} copy={copy} />
+      ))}
+      {interrupted && groupPart !== 'reasoning' && <span className="dsh-mdit-stopped">{copy.stopped}</span>}
+    </div>
+  )
+})
+
+/**
+ * Render one response block.
+ * @param props - the block, the image loader, and the row copy.
+ * @returns the block's element, or null for blocks other rows own.
+ */
+function BlockView({ block, loadImage, copy }: {
+  block: AssistantBlock
+  loadImage?: MessageImageLoader | undefined
+  copy: RowCopy
+}): ReactNode {
+  switch (block.kind) {
+    case 'text':
+      return <MarkdownBlock text={block.text} />
+    case 'image':
+      return <ImageView attachment={block.attachment} loadImage={loadImage} loadingLabel={copy.imageLoading} />
+    case 'other':
+      return <pre className="dsh-mdit-unknown">{formatUnknown(block.block, copy.unknownBlock)}</pre>
+    case 'reasoning':
+      // Rendered by the reasoning list above so the disclosure state survives.
+      return null
+    case 'tool-call':
+      // Tool calls get their own Chat rows from their own events; drawing the
+      // head here would duplicate them.
+      return null
+  }
+}
+
+/**
+ * Render one Markdown document as HTML.
+ *
+ * The HTML comes from markdown-it with raw HTML disabled, so no author markup
+ * reaches the DOM. Ordinary HTTP(S) clicks open a new tab instead of navigating
+ * the application away; modified clicks keep browser behavior.
+ * @param props - Markdown source and the compact variant flag.
+ * @returns the rendered document.
+ */
+function MarkdownBlock({ text, compact = false }: {
+  text: string
+  compact?: boolean | undefined
+}): ReactNode {
+  const html = useMemo(() => renderMarkdown(text), [text])
+  const onLinkClick = useCallback((event: MouseEvent<HTMLDivElement>) => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+    const anchor = target.closest('a[href]')
+    if (!(anchor instanceof HTMLAnchorElement)) return
+    // Never let a link navigate the application away: a relative destination
+    // has no application route, and an HTTP(S) destination opens beside it.
+    event.preventDefault()
+    const href = anchor.getAttribute('href')
+    if (href !== null && /^https?:\/\//iu.test(href)) {
+      window.open(href, '_blank', 'noopener,noreferrer')
+    }
+  }, [])
+  return (
+    <div
+      className={compact ? 'dsh-mdit-prose dsh-mdit-prose--compact' : 'dsh-mdit-prose'}
+      onClick={onLinkClick}
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  )
+}
+
+/**
+ * Resolve one durable image reference through the Session-authorized loader.
+ * @param props - the reference, the loader, and the placeholder label.
+ * @returns the image, or the placeholder until the URL resolves.
+ */
+function ImageView({ attachment, loadImage, loadingLabel }: {
+  attachment: ImageAttachmentRef
+  loadImage?: MessageImageLoader | undefined
+  loadingLabel: string
+}): ReactNode {
+  const [url, setUrl] = useState<string | undefined>(() => loadImage?.peek?.(attachment))
+  useEffect(() => {
+    if (url !== undefined || loadImage === undefined) return
+    let live = true
+    loadImage(attachment).then(
+      (next) => { if (live) setUrl(next) },
+      () => {
+        // A failed load keeps the placeholder; the rest of the reply stays readable.
+      },
+    )
+    return () => { live = false }
+  }, [attachment, loadImage, url])
+  return url === undefined
+    ? <span className="dsh-mdit-imagePending">{loadingLabel}</span>
+    : <img className="dsh-mdit-image" src={url} alt="" />
+}
+
+/**
+ * Show one block this renderer does not understand.
+ * @param value - the recorded block payload.
+ * @param label - fallback text when the payload is not serializable.
+ * @returns JSON text for the payload.
+ */
+function formatUnknown(value: unknown, label: string): string {
+  try {
+    return JSON.stringify(value, null, 2) ?? label
+  } catch {
+    return label
+  }
+}

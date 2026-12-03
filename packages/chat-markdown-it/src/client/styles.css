@@ -1,0 +1,196 @@
+/*
+ * Styles of the replacement assistant row.
+ *
+ * Classes are namespaced with `dsh-mdit`, and the shell injects this sheet once
+ * with `data-plugin` set to the package name, so package style isolation keeps
+ * it off other plugins' elements.
+ */
+
+.dsh-mdit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  color: inherit;
+  font-size: var(--dsh-content-font-size, 14px);
+  line-height: 1.62;
+  overflow-wrap: anywhere;
+}
+
+/* Markdown document typography */
+
+.dsh-mdit-prose {
+  min-width: 0;
+}
+
+.dsh-mdit-prose > :first-child {
+  margin-top: 0;
+}
+
+.dsh-mdit-prose > :last-child {
+  margin-bottom: 0;
+}
+
+.dsh-mdit-prose p {
+  margin: 0 0 0.8em;
+}
+
+.dsh-mdit-prose h1,
+.dsh-mdit-prose h2,
+.dsh-mdit-prose h3,
+.dsh-mdit-prose h4,
+.dsh-mdit-prose h5,
+.dsh-mdit-prose h6 {
+  margin: 1.1em 0 0.5em;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.dsh-mdit-prose h1 {
+  font-size: 1.45em;
+}
+
+.dsh-mdit-prose h2 {
+  font-size: 1.25em;
+}
+
+.dsh-mdit-prose h3 {
+  font-size: 1.1em;
+}
+
+.dsh-mdit-prose h4,
+.dsh-mdit-prose h5,
+.dsh-mdit-prose h6 {
+  font-size: 1em;
+}
+
+.dsh-mdit-prose ul,
+.dsh-mdit-prose ol {
+  margin: 0 0 0.8em;
+  padding-inline-start: 1.6em;
+}
+
+.dsh-mdit-prose li + li {
+  margin-top: 0.2em;
+}
+
+.dsh-mdit-prose a {
+  color: var(--dsw-alias-label-primary-bluish, #2f6feb);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.dsh-mdit-prose code {
+  font-family: var(--dsh-font-family-code, ui-monospace, sfmono-regular, menlo, monospace);
+  font-size: 0.92em;
+  padding: 0.12em 0.34em;
+  border-radius: 4px;
+  background: var(--dsw-alias-bg-layer-2, rgba(127, 127, 127, 0.14));
+}
+
+.dsh-mdit-prose pre {
+  margin: 0 0 0.9em;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-2, rgba(127, 127, 127, 0.14));
+  overflow-x: auto;
+}
+
+.dsh-mdit-prose pre code {
+  padding: 0;
+  background: none;
+}
+
+.dsh-mdit-prose blockquote {
+  margin: 0 0 0.9em;
+  padding: 0.1em 0 0.1em 12px;
+  border-inline-start: 2px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.35));
+  color: var(--dsw-alias-label-secondary, inherit);
+}
+
+.dsh-mdit-prose table {
+  display: block;
+  margin: 0 0 0.9em;
+  border-collapse: collapse;
+  overflow-x: auto;
+}
+
+.dsh-mdit-prose th,
+.dsh-mdit-prose td {
+  padding: 4px 10px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.3));
+}
+
+.dsh-mdit-prose th {
+  font-weight: 600;
+  background: var(--dsw-alias-bg-layer-1, rgba(127, 127, 127, 0.08));
+}
+
+.dsh-mdit-prose hr {
+  margin: 1em 0;
+  border: 0;
+  border-top: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.3));
+}
+
+.dsh-mdit-prose img {
+  max-width: 100%;
+}
+
+.dsh-mdit-prose--compact {
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+  line-height: 1.55;
+}
+
+.dsh-mdit-prose--compact h1,
+.dsh-mdit-prose--compact h2,
+.dsh-mdit-prose--compact h3,
+.dsh-mdit-prose--compact h4,
+.dsh-mdit-prose--compact h5,
+.dsh-mdit-prose--compact h6 {
+  font-size: 1em;
+}
+
+/* Reasoning disclosure, stopped marker, images, and the unknown-block fallback */
+
+.dsh-mdit-think {
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.3));
+  color: var(--dsw-alias-label-secondary, inherit);
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+}
+
+.dsh-mdit-think__summary {
+  color: var(--dsw-alias-label-tertiary, inherit);
+  cursor: pointer;
+  user-select: none;
+}
+
+.dsh-mdit-think__body {
+  margin-top: 6px;
+}
+
+.dsh-mdit-stopped {
+  color: var(--dsw-alias-label-tertiary, inherit);
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+}
+
+.dsh-mdit-image {
+  display: block;
+  max-width: min(100%, 420px);
+  border-radius: 8px;
+}
+
+.dsh-mdit-imagePending {
+  color: var(--dsw-alias-label-tertiary, inherit);
+  font-size: var(--dsh-content-font-size-secondary, 13px);
+}
+
+.dsh-mdit-unknown {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-2, rgba(127, 127, 127, 0.14));
+  font-family: var(--dsh-font-family-code, ui-monospace, sfmono-regular, menlo, monospace);
+  font-size: 0.9em;
+  overflow-x: auto;
+}

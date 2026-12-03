@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "markdown-it chat renderer",
+    "description": "Renders assistant replies with markdown-it instead of the built-in Micromark pipeline, replacing the reply rows' prose and reasoning rendering.",
+    "detail": "docs/DETAIL.md"
+  }
+}
