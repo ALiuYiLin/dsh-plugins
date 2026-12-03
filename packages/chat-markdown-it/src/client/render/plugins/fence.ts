@@ -5,6 +5,8 @@
  * The wrapper markup follows VitePress's code block: a `language-<lang>`
  * container with a copy button, a language label, and the `<pre>` body. The
  * body is Shiki output when the language is bundled, otherwise escaped text.
+ * A `jsx` fence renders an island instead: the author body is kept as base64
+ * for the Client half to compile and mount as a React component.
  */
 import type MarkdownIt from 'markdown-it'
 import { escapeHtml } from '../escape.ts'
@@ -22,6 +24,9 @@ export const DEFAULT_FENCE_LABELS: FenceLabels = { copy: 'Copy code', copied: 'C
 
 /** Characters allowed in a fence language's class and label. */
 const LANG_PATTERN = /^[a-z0-9_+-]+$/u
+
+/** Fence language whose body the Client half compiles into a React component. */
+const ISLAND_LANG = 'jsx'
 
 /**
  * Read the fence's language word.
@@ -48,6 +53,31 @@ export function fenceLabels(env: unknown): FenceLabels {
 }
 
 /**
+ * Encode an island body for the text-only script element that carries it.
+ * @param text - author TSX source.
+ * @returns its base64 UTF-8 encoding.
+ */
+function encodeIslandSource(text: string): string {
+  const bytes = new TextEncoder().encode(text)
+  let binary = ''
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary)
+}
+
+/**
+ * Render an island: the author source stays inert inside a text-only script,
+ * and the Client half mounts the compiled component into the sibling body.
+ * @param code - author component body from the fence.
+ * @returns the island markup.
+ */
+function renderIsland(code: string): string {
+  return '<div class="dsh-mdit-island" data-dsh-island="">'
+    + `<script type="text/plain" data-dsh-island-source>${encodeIslandSource(code)}</script>`
+    + '<div class="dsh-mdit-island-body" data-dsh-island-body></div>'
+    + '</div>\n'
+}
+
+/**
  * Render one fenced block, highlighted when possible.
  *
  * This is the single fence HTML entry point: `applyFenceRenderer` calls it for
@@ -59,6 +89,7 @@ export function fenceLabels(env: unknown): FenceLabels {
  * @returns the wrapper markup for one fenced block.
  */
 export function renderFenceHtml(code: string, lang: string, labels: FenceLabels): string {
+  if (lang === ISLAND_LANG) return renderIsland(code)
   const highlighted = highlightFence(code, lang)
   const body = highlighted ?? `<pre class="shiki-plain"><code>${escapeHtml(code)}</code></pre>`
   const name = lang === '' ? 'text' : lang

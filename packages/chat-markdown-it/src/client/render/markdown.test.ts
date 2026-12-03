@@ -74,3 +74,10 @@ test('uses the copy labels supplied through env', () => {
   assert.match(html, /title="复制代码"/u)
   assert.match(html, /data-copied="已复制"/u)
 })
+test('renders a jsx fence as an inert island', () => {
+  const html = renderMarkdown('```jsx\nconst [n] = useState(1)\nreturn <b>{n}</b>\n```')
+  assert.match(html, /class="dsh-mdit-island"/u)
+  assert.match(html, /data-dsh-island-source/u)
+  assert.match(html, /<script type="text\/plain"/u)
+  assert.doesNotMatch(html, /<b>/u)
+})

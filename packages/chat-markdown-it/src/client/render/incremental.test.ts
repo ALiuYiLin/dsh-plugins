@@ -92,3 +92,6 @@ test('empty and whitespace-only input render nothing', () => {
   assert.equal(html(renderer.render('')), '')
   assert.equal(html(renderer.render('\n\n')), renderMarkdown('\n\n'))
 })
+test('every prefix of a jsx fence matches a full render', () => {
+  expectPrefixesMatchFullRender('前文\n\n```jsx\nconst [n, setN] = useState(0)\nreturn <button onClick={() => setN(n + 1)}>{n}</button>\n```\n\n后文\n')
+})

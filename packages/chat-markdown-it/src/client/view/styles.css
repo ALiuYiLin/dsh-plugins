@@ -105,6 +105,20 @@
   border-radius: 0.5rem;
 }
 
+/* Author `jsx` fences: the island body is the mount point for the compiled
+   component, and a failed compile reports inline instead of breaking the row. */
+.dsh-mdit-island {
+  margin: 1rem 0;
+}
+
+.dsh-mdit-island-body:empty {
+  display: none;
+}
+
+.dsh-mdit-island__error {
+  color: var(--vp-c-danger-1, #d5393b);
+  font-size: var(--dsh-content-font-size-secondary, 0.875rem);
+}
 /* --------------------------------------------------------------------------
  * Shiki dual themes
  *
@@ -134,6 +148,7 @@ body[data-ds-dark-theme] .dsh-mdit .shiki {
 body[data-ds-dark-theme] .dsh-mdit .shiki span {
   color: var(--shiki-dark, inherit);
 }
+
 
 
 

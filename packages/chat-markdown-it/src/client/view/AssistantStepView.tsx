@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
 import type { AssistantBlock, AssistantStepProps, ImageAttachmentRef, MessageImageLoader } from '../contracts.ts'
 import { selectBlocks, summarizeReasoning } from './blocks.ts'
+import { mountIslands } from './islands.tsx'
 import type { MarkdownEnv } from '../render/env.ts'
 import { IncrementalMarkdownRenderer } from '../render/incremental.ts'
 import type { RenderedBlock } from '../render/incremental.ts'
@@ -128,6 +129,7 @@ function MarkdownBlock({ text, compact = false, streaming, env }: {
   env: MarkdownEnv
 }): ReactNode {
   const rendererRef = useRef<IncrementalMarkdownRenderer | null>(null)
+  const containerRef = useRef<HTMLDivElement | null>(null)
   const blocks = useMemo<readonly RenderedBlock[]>(() => {
     // A settled message renders once and heals anything the streaming
     // approximations could not resolve, such as reference definitions.
@@ -138,6 +140,15 @@ function MarkdownBlock({ text, compact = false, streaming, env }: {
     rendererRef.current ??= new IncrementalMarkdownRenderer()
     return rendererRef.current.render(text, env).blocks
   }, [text, streaming, env])
+  // Author `jsx` fences become real components only after the row settles:
+  // their source is final then, and a still-streaming row would remount them
+  // on every chunk.
+  useEffect(() => {
+    if (streaming) return
+    const container = containerRef.current
+    if (container === null) return
+    return mountIslands(container)
+  }, [blocks, streaming])
   const onClick = useCallback((event: MouseEvent<HTMLDivElement>) => {
     const target = event.target
     if (!(target instanceof Element)) return
@@ -169,6 +180,7 @@ function MarkdownBlock({ text, compact = false, streaming, env }: {
   }, [])
   return (
     <div
+      ref={containerRef}
       className={compact ? 'dsh-mdit-prose dsh-mdit-prose--compact' : 'dsh-mdit-prose'}
       onClick={onClick}
     >
@@ -223,3 +235,4 @@ function formatUnknown(value: unknown, label: string): string {
     return label
   }
 }
+

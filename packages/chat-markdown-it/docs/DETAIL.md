@@ -14,6 +14,11 @@ Streaming replies render incrementally: finished blocks are frozen as stable ele
 
 Document styles follow the VitePress default theme, adapted to the application's light and dark palettes.
 
+## Live components
+
+A fenced block tagged `jsx` is a React component body, not source code: when the reply settles, the Host half compiles it and the page imports and mounts the result. The body may call the common React hooks and return JSX; it needs no imports. While the reply streams, the block stays empty.
+
+This executes author code with the page's privileges. Use it only where the transcript's authors are trusted.
 ## What stays the same
 
 Tool rows, user messages, turn actions, feedback controls, history paging, and the composer keep their built-in rendering. Only `assistant-step` rows change.
@@ -25,8 +30,10 @@ Tool rows, user messages, turn actions, feedback controls, history paging, and t
 - A streaming fenced block is re-rendered on every chunk, highlighting included.
 - Reference-style links and footnotes whose definition sits above the streaming freeze boundary show literally until the reply settles.
 - CRLF fence bodies and indented fence openings fall back to the ordinary tail parse.
+- A jsx component mounts only after the reply settles, and it cannot import modules or receive props.
 - Raw HTML is escaped, never rendered as markup.
 
 ## Turn it off
 
 Disable the plugin row or remove the bundle. The built-in renderer is still registered underneath and takes over immediately.
+

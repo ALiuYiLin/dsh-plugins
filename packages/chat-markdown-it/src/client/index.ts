@@ -13,6 +13,7 @@
  */
 import type { ClientContext } from './contracts.ts'
 import { AssistantStepView } from './view/AssistantStepView.tsx'
+import { installIslandRuntime } from './view/islands.tsx'
 import { NS, en, zh } from './locale.ts'
 import baseSheet from './view/styles/base.css'
 import fontsSheet from './view/styles/fonts.css'
@@ -54,6 +55,7 @@ export const inject = ['slots', 'locale']
  * @param ctx - Client root context.
  */
 export function apply(ctx: ClientContext): void {
+  installIslandRuntime()
   ctx.effect(() => {
     const installed = SHEETS.map(({ name, css }) => {
       const style = document.createElement('style')
@@ -75,3 +77,4 @@ export function apply(ctx: ClientContext): void {
     locale: NS,
   }, AssistantStepView))
 }
+
