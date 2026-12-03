@@ -6,7 +6,7 @@ import MarkdownIt from 'markdown-it'
  * reply cannot inject markup; markdown-it's default link validation also
  * drops `javascript:`, `vbscript:`, and `data:` destinations.
  */
-const markdown = new MarkdownIt({
+export const markdown = new MarkdownIt({
   html: false,
   linkify: true,
   breaks: false,

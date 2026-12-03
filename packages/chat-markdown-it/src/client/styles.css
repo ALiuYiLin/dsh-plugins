@@ -23,11 +23,17 @@
   min-width: 0;
 }
 
-.dsh-mdit-prose > :first-child {
+/* One wrapper per top-level block: layout-transparent so the block's own
+   element keeps the prose typography, and stable so React reuses it. */
+.dsh-mdit-block {
+  display: contents;
+}
+
+.dsh-mdit-prose .dsh-mdit-block:first-child > :first-child {
   margin-top: 0;
 }
 
-.dsh-mdit-prose > :last-child {
+.dsh-mdit-prose .dsh-mdit-block:last-child > :last-child {
   margin-bottom: 0;
 }
 

@@ -1,7 +1,9 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
 import type { AssistantBlock, AssistantStepProps, ImageAttachmentRef, MessageImageLoader } from './contracts.ts'
 import { selectBlocks, summarizeReasoning } from './blocks.ts'
+import { IncrementalMarkdownRenderer } from './incremental.ts'
+import type { RenderedBlock } from './incremental.ts'
 import { renderMarkdown } from './markdown.ts'
 
 /** Localized copy the row needs; the locale seat normally supplies it. */
@@ -53,12 +55,12 @@ export const AssistantStepView = memo(function AssistantStepView({
             {running ? '…' : ''}
           </summary>
           <div className="dsh-mdit-think__body">
-            <MarkdownBlock text={block.text} compact />
+            <MarkdownBlock text={block.text} compact streaming={running} />
           </div>
         </details>
       ))}
       {response.map((block, index) => (
-        <BlockView key={`block-${index}`} block={block} loadImage={loadImage} copy={copy} />
+        <BlockView key={`block-${index}`} block={block} loadImage={loadImage} copy={copy} streaming={running} />
       ))}
       {interrupted && groupPart !== 'reasoning' && <span className="dsh-mdit-stopped">{copy.stopped}</span>}
     </div>
@@ -67,17 +69,18 @@ export const AssistantStepView = memo(function AssistantStepView({
 
 /**
  * Render one response block.
- * @param props - the block, the image loader, and the row copy.
+ * @param props - the block, the image loader, the row copy, and the streaming flag.
  * @returns the block's element, or null for blocks other rows own.
  */
-function BlockView({ block, loadImage, copy }: {
+function BlockView({ block, loadImage, copy, streaming }: {
   block: AssistantBlock
   loadImage?: MessageImageLoader | undefined
   copy: RowCopy
+  streaming: boolean
 }): ReactNode {
   switch (block.kind) {
     case 'text':
-      return <MarkdownBlock text={block.text} />
+      return <MarkdownBlock text={block.text} streaming={streaming} />
     case 'image':
       return <ImageView attachment={block.attachment} loadImage={loadImage} loadingLabel={copy.imageLoading} />
     case 'other':
@@ -96,16 +99,29 @@ function BlockView({ block, loadImage, copy }: {
  * Render one Markdown document as HTML.
  *
  * The HTML comes from markdown-it with raw HTML disabled, so no author markup
- * reaches the DOM. Ordinary HTTP(S) clicks open a new tab instead of navigating
- * the application away; modified clicks keep browser behavior.
- * @param props - Markdown source and the compact variant flag.
+ * reaches the DOM. A streaming message renders block by block through the
+ * incremental renderer, so a growing reply re-parses only its tail and React
+ * reuses every frozen block element. Ordinary HTTP(S) clicks open a new tab
+ * instead of navigating the application away.
+ * @param props - Markdown source, the compact variant flag, and whether the source still grows.
  * @returns the rendered document.
  */
-function MarkdownBlock({ text, compact = false }: {
+function MarkdownBlock({ text, compact = false, streaming }: {
   text: string
   compact?: boolean | undefined
+  streaming: boolean
 }): ReactNode {
-  const html = useMemo(() => renderMarkdown(text), [text])
+  const rendererRef = useRef<IncrementalMarkdownRenderer | null>(null)
+  const blocks = useMemo<readonly RenderedBlock[]>(() => {
+    // A settled message renders once and heals anything the streaming
+    // approximations could not resolve, such as reference definitions.
+    if (!streaming) {
+      rendererRef.current = null
+      return [{ key: 0, html: renderMarkdown(text) }]
+    }
+    rendererRef.current ??= new IncrementalMarkdownRenderer()
+    return rendererRef.current.render(text).blocks
+  }, [text, streaming])
   const onLinkClick = useCallback((event: MouseEvent<HTMLDivElement>) => {
     const target = event.target
     if (!(target instanceof Element)) return
@@ -123,8 +139,15 @@ function MarkdownBlock({ text, compact = false }: {
     <div
       className={compact ? 'dsh-mdit-prose dsh-mdit-prose--compact' : 'dsh-mdit-prose'}
       onClick={onLinkClick}
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
+    >
+      {blocks.map(block => (
+        <div
+          key={block.key}
+          className="dsh-mdit-block"
+          dangerouslySetInnerHTML={{ __html: block.html }}
+        />
+      ))}
+    </div>
   )
 }
 

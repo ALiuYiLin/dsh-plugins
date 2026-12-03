@@ -5,6 +5,7 @@ Replaces the Chat transcript's assistant renderer with a markdown-it pipeline. E
 ## What changes
 
 - Assistant prose and reasoning blocks render through markdown-it with raw HTML disabled.
+- Streaming replies render incrementally: all but the trailing two top-level blocks freeze as stable React elements, only the source tail re-parses on each chunk, and a trailing unclosed fence escapes only its newly completed lines.
 - Reasoning blocks become a disclosure row whose summary is the first line of the block.
 - Durable image blocks resolve through the Chat view's authorized image loader.
 - Interrupted replies keep their stopped marker.
@@ -15,8 +16,9 @@ The replacement is a Slot cell shadow: the bundle registers the `assistant-step`
 
 - Tool calls, file reads, diffs, and other tool rows come from their own Chat nodes and render unchanged.
 - User messages, turn actions, feedback controls, and the composer are untouched.
-- Markdown features that the built-in pipeline adds through extensions are absent: TeX math, syntax-highlighted fences, incremental streaming parse, file mentions, and local-path image resolution.
-- A long reply re-parses on every streaming chunk. Small replies are imperceptible; very long ones can drop frames compared with the built-in incremental parser.
+- Markdown features that the built-in pipeline adds through extensions are absent: TeX math, syntax-highlighted fences, file mentions, and local-path image resolution.
+- Reference-style links and footnotes resolve document-wide, so a reference whose definition sits above the streaming freeze boundary renders literally until the reply settles and the full render replaces it.
+- A CRLF fence body or an indented fence opening keeps the ordinary tail parse instead of the fence fast path.
 
 ## Install
 

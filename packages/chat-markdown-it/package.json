@@ -1,6 +1,6 @@
 {
   "name": "@dsh-plugins/chat-markdown-it",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Renders the DeepSeek Harness Chat assistant rows with a markdown-it pipeline instead of the built-in Micromark renderer.",
   "type": "module",
@@ -35,7 +35,7 @@
     "build": "node scripts/build.mjs && node scripts/smoke.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "smoke": "node scripts/smoke.mjs",
-    "test": "node --test src/client/blocks.test.ts src/client/markdown.test.ts",
+    "test": "node --test src/client/blocks.test.ts src/client/incremental.test.ts src/client/markdown.test.ts",
     "verify": "pnpm run typecheck && pnpm run test && pnpm run build",
     "clean": "node -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\""
   },
