@@ -1,10 +1,10 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
-import type { AssistantBlock, AssistantStepProps, ImageAttachmentRef, MessageImageLoader } from './contracts.ts'
+import type { AssistantBlock, AssistantStepProps, ImageAttachmentRef, MessageImageLoader } from '../contracts.ts'
 import { selectBlocks, summarizeReasoning } from './blocks.ts'
-import { IncrementalMarkdownRenderer } from './incremental.ts'
-import type { RenderedBlock } from './incremental.ts'
-import { renderMarkdown } from './markdown.ts'
+import { IncrementalMarkdownRenderer } from '../render/incremental.ts'
+import type { RenderedBlock } from '../render/incremental.ts'
+import { renderMarkdown } from '../render/markdown.ts'
 
 /** Localized copy the row needs; the locale seat normally supplies it. */
 interface RowCopy {

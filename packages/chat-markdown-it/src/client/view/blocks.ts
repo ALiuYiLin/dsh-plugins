@@ -1,5 +1,5 @@
 /** One assistant row split into the portions the Chat flow asks for. */
-import type { AssistantBlock } from './contracts.ts'
+import type { AssistantBlock } from '../contracts.ts'
 
 /** The `groupPart` value the Chat flow uses for a reasoning-only occurrence. */
 const REASONING_PART = 'reasoning'

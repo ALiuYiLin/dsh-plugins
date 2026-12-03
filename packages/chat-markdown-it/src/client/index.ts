@@ -7,9 +7,9 @@
  * the bundle restores the built-in renderer.
  */
 import type { ClientContext } from './contracts.ts'
-import { AssistantStepView } from './AssistantStepView.tsx'
+import { AssistantStepView } from './view/AssistantStepView.tsx'
 import { NS, en, zh } from './locale.ts'
-import styles from './styles.css'
+import styles from './view/styles.css'
 
 /** Package name; the browser kernel registers the bundle under this id. */
 const PACKAGE_NAME = '@dsh-plugins/chat-markdown-it'

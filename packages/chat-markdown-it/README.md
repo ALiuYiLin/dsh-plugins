@@ -20,6 +20,20 @@ The replacement is a Slot cell shadow: the bundle registers the `assistant-step`
 - Reference-style links and footnotes resolve document-wide, so a reference whose definition sits above the streaming freeze boundary renders literally until the reply settles and the full render replaces it.
 - A CRLF fence body or an indented fence opening keeps the ordinary tail parse instead of the fence fast path.
 
+## Source layout
+
+`src/client/` splits by responsibility, and each test sits beside its subject:
+
+| Path | Responsibility |
+|---|---|
+| `index.ts` | Cordis browser entry: services, stylesheet, dictionaries, Slot registration |
+| `contracts.ts` | The DeepSeek Harness browser contracts this bundle reads |
+| `locale.ts` | Locale namespace and dictionaries |
+| `view/` | The assistant row: React component, block selection, stylesheet |
+| `render/` | markdown-it rendering: shared parser, settled render, incremental streaming renderer |
+
+The host half, `src/index.ts`, is an empty apply that exists only so the Loader can activate the row.
+
 ## Install
 
 Build the bundle, then install its directory:

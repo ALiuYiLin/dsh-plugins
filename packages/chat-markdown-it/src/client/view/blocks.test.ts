@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import type { AssistantBlock } from './contracts.ts'
+import type { AssistantBlock } from '../contracts.ts'
 import { selectBlocks, summarizeReasoning } from './blocks.ts'
 
 const blocks: readonly AssistantBlock[] = [
