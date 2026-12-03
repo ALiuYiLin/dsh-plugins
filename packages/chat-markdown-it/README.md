@@ -12,7 +12,7 @@ Replaces the Chat transcript's assistant renderer with a markdown-it pipeline. E
 - Reasoning blocks become a disclosure row whose summary is the first line of the block.
 - Durable image blocks resolve through the Chat view's authorized image loader.
 - Interrupted replies keep their stopped marker.
-- Document styles are ported from VitePress's default theme (`vp-doc.css`), with `.vp-doc` renamed to `.dsh-mdit` and its design variables mapped onto DeepSeek Harness theme tokens.
+- Document styles are ported from VitePress's default theme (`styles/`), with `.vp-doc` renamed to `.dsh-mdit` and the theme's own palette kept; only the page-shell layout offsets are zeroed and the webfonts are replaced by the application font stacks.
 
 The replacement is a Slot cell shadow: the bundle registers the `assistant-step` key of the `conversation.chat.node` keyed Slot at priority `-1`, which the Slot registry documents as an intentional presentation replacement. The shipped renderer stays registered underneath, so disabling or removing the bundle restores it without restarting or rebuilding anything.
 
@@ -55,7 +55,7 @@ The theme sheets under `view/styles/` come from VitePress's default theme (MIT l
 | `components/vp-code.css` | Shiki span colors follow the application's dark attribute |
 | `components/vp-doc.css` | `.vp-doc` renamed to `.dsh-mdit` |
 
-`view/styles.css` is the row's own sheet and loads last: it maps the `--vp-*` design variables onto DeepSeek Harness theme tokens, adds the reasoning/image/stopped chrome and the streaming block wrappers, switches the Shiki palette with the application, and keeps the compact variant. `src/client/index.ts` installs one `<style data-plugin-css>` element per sheet in that order and removes all of them when the plugin unloads.
+`view/styles.css` is the row's own sheet and loads last: it zeroes the site-layout offsets VitePress expects from its page shell (`--vp-layout-top-height`, `--vp-extra-scroll-margin`), adds the reasoning/image/stopped chrome and the streaming block wrappers, switches the Shiki palette with the application, and keeps the compact variant. Everything else — link color, code surfaces, inline-code chips, table stripes, custom blocks — keeps the VitePress palette defined in `vars.css`. `src/client/index.ts` installs one `<style data-plugin-css>` element per sheet in that order and removes all of them when the plugin unloads.
 
 ## Install
 
