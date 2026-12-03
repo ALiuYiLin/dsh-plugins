@@ -70,6 +70,7 @@ index.tsx
 - The Host bundles the entry with esbuild: relative imports, npm packages from the workspace's `node_modules`, CSS imports (injected as a `<style>`), and local images (inlined as data URLs) resolve at build time. `react` and `react/jsx-runtime` always come from the page runtime; `react-dom` is rejected.
 - `:::demo` accepts a path relative to the request directory (resolved from the message's turn and step) or an absolute path under the demo root.
 - The page imports the finished ES module and mounts its default export once the row settles; a streaming row keeps the island empty.
+- The demo card's toolbar opens the entry with the operating system's default application, copies its source, and toggles a highlighted source panel.
 
 Demo code runs with the page's privileges, and a demo may import files and packages from its request directory.
 
@@ -120,6 +121,7 @@ Remove the bundle to restore the built-in renderer.
 ## Contract source
 
 `src/client/contracts.ts` mirrors the DeepSeek Harness browser contracts this bundle reads (`conversation.chat.node` and its `assistant-step` payload) as shipped with dsh 0.2.3-alpha.3. Re-read `@deepseek-ai/dsh-client-ui-chat` and `@deepseek-ai/dsh-client-ui-slots` after a dsh upgrade.
+
 
 
 

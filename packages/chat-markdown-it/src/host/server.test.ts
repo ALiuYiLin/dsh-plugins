@@ -150,3 +150,54 @@ test('bundles a demo entry and returns its source', async () => {
     dispose()
   }
 })
+test('opens a demo entry through the injected opener', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-demo-open-'))
+  const dir = join(root, 'ws', 't1s1')
+  await mkdir(dir, { recursive: true })
+  const entry = join(dir, 'index.tsx')
+  await writeFile(entry, 'export default function Demo() { return <b>open me</b> }')
+  const opened: string[] = []
+  const routes = new Map<string, Parameters<HostWebServer['register']>[0]>()
+  const webServer: HostWebServer = {
+    register(route) {
+      routes.set(route.path, route)
+      return () => {}
+    },
+  }
+  const dispose = registerIslandRoutes(webServer, root, { openPath: async path => { opened.push(path) } })
+  try {
+    const openRoute = routes.get('/dsh-markdown-it/open')
+    assert.ok(openRoute)
+    const request = requestDouble('POST', JSON.stringify({ entry }))
+    const response = responseDouble()
+    await openRoute.handler(request, response.response)
+    assert.equal(response.recorded.status, 200)
+    assert.deepEqual(opened, [entry])
+  } finally {
+    dispose()
+  }
+})
+
+test('refuses to open a path outside the demo root', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-demo-open-'))
+  const opened: string[] = []
+  const routes = new Map<string, Parameters<HostWebServer['register']>[0]>()
+  const webServer: HostWebServer = {
+    register(route) {
+      routes.set(route.path, route)
+      return () => {}
+    },
+  }
+  const dispose = registerIslandRoutes(webServer, root, { openPath: async path => { opened.push(path) } })
+  try {
+    const openRoute = routes.get('/dsh-markdown-it/open')
+    assert.ok(openRoute)
+    const request = requestDouble('POST', JSON.stringify({ entry: join(tmpdir(), 'outside.tsx') }))
+    const response = responseDouble()
+    await openRoute.handler(request, response.response)
+    assert.equal(response.recorded.status, 403)
+    assert.deepEqual(opened, [])
+  } finally {
+    dispose()
+  }
+})

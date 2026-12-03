@@ -83,7 +83,7 @@ interface DemoPayload {
  * @param payload - entry path plus the request identity for relative paths.
  * @returns the URL of the bundled module.
  */
-async function compileDemo(payload: DemoPayload): Promise<{ url: string; source: string }> {
+async function compileDemo(payload: DemoPayload): Promise<{ url: string; source: string; entry: string }> {
   const body: { path: string; turn?: number; step?: number } = { path: payload.path }
   if (payload.request?.turn !== undefined) body.turn = payload.request.turn
   if (payload.request?.step !== undefined) body.step = payload.request.step
@@ -101,7 +101,8 @@ async function compileDemo(payload: DemoPayload): Promise<{ url: string; source:
   const url = (value as { url?: unknown } | null)?.url
   if (typeof url !== 'string') throw new Error('demo response has no url')
   const source = (value as { source?: unknown } | null)?.source
-  return { url, source: typeof source === 'string' ? source : '' }
+  const entry = (value as { entry?: unknown } | null)?.entry
+  return { url, source: typeof source === 'string' ? source : '', entry: typeof entry === 'string' ? entry : '' }
 }
 
 /**
@@ -131,6 +132,7 @@ function parseDemoPayload(source: string): DemoPayload {
     path: record.path,
     description: typeof record.description === 'string' ? record.description : '',
     labels: {
+      open: labelOf(labelRecord, 'open'),
       copy: labelOf(labelRecord, 'copy'),
       copied: labelOf(labelRecord, 'copied'),
       viewSource: labelOf(labelRecord, 'viewSource'),
@@ -209,7 +211,7 @@ export function mountIslands(container: HTMLElement): () => void {
           if (kind === DEMO_KIND) {
             const payload = parseDemoPayload(decodeSource(encoded))
             if (payload.path.trim() === '') throw new Error('demo path is empty')
-            const { url, source } = await compileDemo(payload)
+            const { url, source, entry } = await compileDemo(payload)
             const loaded = await dynamicImport(url) as { default?: ComponentType }
             if (disposed) return
             const Component = loaded.default
@@ -221,6 +223,7 @@ export function mountIslands(container: HTMLElement): () => void {
               null,
               createElement(DemoShell, {
                 source,
+                entry,
                 descriptionHtml: payload.description,
                 labels: payload.labels,
                 children: createElement(Component),

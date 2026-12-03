@@ -12,6 +12,7 @@ import { renderFenceHtml } from '../render/plugins/fence.ts'
 
 /** Localized button labels and tooltips. */
 export interface DemoLabels {
+  readonly open: string
   readonly copy: string
   readonly copied: string
   readonly viewSource: string
@@ -21,6 +22,7 @@ export interface DemoLabels {
 
 /** Default labels when the renderer supplies none. */
 export const DEFAULT_DEMO_LABELS: DemoLabels = {
+  open: 'Open',
   copy: 'Copy code',
   copied: 'Copied',
   viewSource: 'View source',
@@ -32,6 +34,8 @@ export const DEFAULT_DEMO_LABELS: DemoLabels = {
 export interface DemoShellProps {
   /** Entry source, used for the source panel and the copy button. */
   readonly source: string
+  /** Absolute entry path the open button hands to the desktop default application. */
+  readonly entry: string
   /** Rendered description, shown above the card when non-empty. */
   readonly descriptionHtml?: string | undefined
   /** Localized labels. */
@@ -68,6 +72,17 @@ function CodeIcon() {
   )
 }
 
+/** Open icon: an external link. */
+function OpenIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+      <path d="M14 4h6v6" />
+      <path d="M20 4l-9 9" />
+      <path d="M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5" />
+    </svg>
+  )
+}
+
 /** Collapse icon: a chevron pointing up. */
 function ChevronUpIcon() {
   return (
@@ -82,7 +97,7 @@ function ChevronUpIcon() {
  * @param props - source, description, labels, and the mounted component.
  * @returns the card, or the description plus the card.
  */
-export function DemoShell({ source, descriptionHtml, labels, children }: DemoShellProps) {
+export function DemoShell({ source, entry, descriptionHtml, labels, children }: DemoShellProps) {
   const copyLabel = labels ?? DEFAULT_DEMO_LABELS
   const [sourceVisible, setSourceVisible] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -92,6 +107,14 @@ export function DemoShell({ source, descriptionHtml, labels, children }: DemoShe
     () => renderFenceHtml(source, 'tsx', { copy: copyLabel.copy, copied: copyLabel.copied }, { copy: false }),
     [source, copyLabel.copy, copyLabel.copied],
   )
+
+  const openFile = (): void => {
+    void fetch('/dsh-markdown-it/open', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ entry }),
+    }).catch(() => undefined)
+  }
 
   const copyCode = (): void => {
     void navigator.clipboard.writeText(source).then(() => {
@@ -109,6 +132,15 @@ export function DemoShell({ source, descriptionHtml, labels, children }: DemoShe
       <div className="demo-block">
         <div className="demo-block__showcase">{children}</div>
         <div className="demo-block__toolbar">
+          <button
+            type="button"
+            className="demo-block__action"
+            title={copyLabel.open}
+            aria-label={copyLabel.open}
+            onClick={openFile}
+          >
+            <OpenIcon />
+          </button>
           <button
             type="button"
             className="demo-block__action"

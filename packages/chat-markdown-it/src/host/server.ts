@@ -1,16 +1,19 @@
 /**
- * Host routes that compile author components and demos, and serve the results to
- * the page.
+ * Host routes that compile author components and demos, serve the results to the
+ * page, and hand a demo entry to the desktop's default application.
  *
  * `POST /dsh-markdown-it/compile` takes `{ code }` and answers `{ url }`;
  * `POST /dsh-markdown-it/demo` takes `{ path, turn?, step? }` and bundles a demo
- * file; the URL serves the compiled ES module. Modules live in process memory
- * only, so a page refresh recompiles from its own message content.
+ * file; `POST /dsh-markdown-it/open` opens a demo entry that is inside the demo
+ * root. Modules live in process memory only, so a page refresh recompiles from
+ * its own message content.
  */
-import { readFile } from 'node:fs/promises'
+import { readFile, stat } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { isAbsolute, relative, resolve } from 'node:path'
 import { compileModule } from './compile.ts'
 import { buildDemo, resolveDemoEntry } from './demo.ts'
+import { openWithDefaultApp } from './open.ts'
 
 /** The subset of the Host WebServer service these routes use. */
 export interface HostWebServer {
@@ -20,6 +23,12 @@ export interface HostWebServer {
     auth?: 'required' | 'anonymous' | 'deny'
     handler: (req: IncomingMessage, res: ServerResponse) => void | Promise<void>
   }): () => void
+}
+
+/** Route hooks the composition may override; tests supply the opener. */
+export interface HostRouteOptions {
+  /** Open one validated demo entry; defaults to the platform opener. */
+  readonly openPath?: (entry: string) => Promise<void>
 }
 
 /** One compiled module retained for the page. */
@@ -35,6 +44,7 @@ const MODULE_TTL_MS = 10 * 60 * 1000
 
 const COMPILE_PATH = '/dsh-markdown-it/compile'
 const DEMO_PATH = '/dsh-markdown-it/demo'
+const OPEN_PATH = '/dsh-markdown-it/open'
 const MODULE_PREFIX = '/dsh-markdown-it/module'
 
 /**
@@ -71,12 +81,17 @@ function sendJson(res: ServerResponse, status: number, value: unknown): void {
 }
 
 /**
- * Register the compile, demo, and module routes.
+ * Register the compile, demo, open, and module routes.
  * @param webServer - the Host WebServer service.
  * @param demoRoot - directory holding demo workspaces and request directories.
+ * @param options - route hooks, such as a test opener.
  * @returns a disposer removing the routes and their retained modules.
  */
-export function registerIslandRoutes(webServer: HostWebServer, demoRoot: string): () => void {
+export function registerIslandRoutes(
+  webServer: HostWebServer,
+  demoRoot: string,
+  options: HostRouteOptions = {},
+): () => void {
   const modules = new Map<string, CompiledModule>()
   let nextId = 0
   const retain = (code: string): string => {
@@ -135,9 +150,54 @@ export function registerIslandRoutes(webServer: HostWebServer, demoRoot: string)
           return
         }
         const source = await readFile(entry, 'utf8')
-        sendJson(res, 200, { url: retain(built.code), source })
+        sendJson(res, 200, { url: retain(built.code), source, entry })
       } catch (error) {
         sendJson(res, 404, { error: error instanceof Error ? error.message : 'demo lookup failed' })
+      }
+    },
+  })
+  const disposeOpen = webServer.register({
+    path: OPEN_PATH,
+    kind: 'exact',
+    auth: 'anonymous',
+    handler: async (req, res) => {
+      if (req.method !== 'POST') {
+        sendJson(res, 405, { error: 'method not allowed' })
+        return
+      }
+      try {
+        const raw = await readBody(req)
+        const parsed = JSON.parse(raw) as { entry?: unknown } | null
+        const requested = parsed?.entry
+        if (typeof requested !== 'string' || requested.trim() === '') {
+          sendJson(res, 422, { error: 'entry must be a non-empty string' })
+          return
+        }
+        if (!isAbsolute(requested)) {
+          sendJson(res, 422, { error: 'entry must be an absolute path' })
+          return
+        }
+        const entry = resolve(requested)
+        const rootRelative = relative(resolve(demoRoot), entry)
+        if (rootRelative.startsWith('..') || isAbsolute(rootRelative)) {
+          sendJson(res, 403, { error: 'entry is outside the demo root' })
+          return
+        }
+        try {
+          const info = await stat(entry)
+          if (!info.isFile()) {
+            sendJson(res, 422, { error: 'entry is not a file' })
+            return
+          }
+        } catch {
+          // The entry was removed between rendering and the click.
+          sendJson(res, 404, { error: 'demo entry not found' })
+          return
+        }
+        await (options.openPath ?? openWithDefaultApp)(entry)
+        sendJson(res, 200, { ok: true })
+      } catch (error) {
+        sendJson(res, 500, { error: error instanceof Error ? error.message : 'open failed' })
       }
     },
   })
@@ -164,9 +224,8 @@ export function registerIslandRoutes(webServer: HostWebServer, demoRoot: string)
   return () => {
     disposeCompile()
     disposeDemo()
+    disposeOpen()
     disposeModules()
     modules.clear()
   }
 }
-
-
