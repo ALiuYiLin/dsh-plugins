@@ -22,6 +22,7 @@ import langMarkdown from '@shikijs/langs/markdown'
 import langPython from '@shikijs/langs/python'
 import langShell from '@shikijs/langs/shellscript'
 import langTs from '@shikijs/langs/typescript'
+import langTsx from '@shikijs/langs/tsx'
 import langYaml from '@shikijs/langs/yaml'
 
 /** Theme names the emitted `--shiki-*` properties are keyed by. */
@@ -31,6 +32,7 @@ const DARK_THEME = 'github-dark'
 /** Grammars bundled into the client artifact. */
 const LANGS = [
   langTs,
+  langTsx,
   langShell,
   langJson,
   langPython,
@@ -81,3 +83,4 @@ export function highlightFence(code: string, lang: string): string | undefined {
     return undefined
   }
 }
+
