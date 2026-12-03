@@ -1,6 +1,6 @@
 {
   "name": "@dsh-plugins/chat-markdown-it",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Renders the DeepSeek Harness Chat assistant rows with a markdown-it pipeline instead of the built-in Micromark renderer.",
   "type": "module",
@@ -40,10 +40,16 @@
     "clean": "node -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\""
   },
   "devDependencies": {
+    "@mdit/plugin-footnote": "^1.3.0",
+    "@mdit/plugin-tasklist": "^1.3.1",
+    "@shikijs/langs": "^4.6.0",
+    "@shikijs/themes": "^4.6.0",
     "@types/markdown-it": "^14.1.2",
     "@types/react-dom": "^19.3.0",
     "markdown-it": "^14.1.0",
+    "markdown-it-cjk-friendly": "^3.0.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "shiki": "^4.6.0"
   }
 }

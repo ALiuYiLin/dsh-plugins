@@ -1,150 +1,753 @@
 /*
- * Styles of the replacement assistant row.
+ * Assistant row styles.
  *
- * Classes are namespaced with `dsh-mdit`, and the shell injects this sheet once
- * with `data-plugin` set to the package name, so package style isolation keeps
- * it off other plugins' elements.
+ * The document rules come from the VitePress default theme's markdown
+ * stylesheet (`vp-doc.css`), ported with `.vp-doc` renamed to `.dsh-mdit`, so
+ * assistant prose keeps that typography, table, footnote, task-list, and
+ * fenced-code presentation. VitePress design variables are mapped once onto
+ * DeepSeek Harness theme tokens, so light and dark follow the application.
  */
 
 .dsh-mdit {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  color: inherit;
-  font-size: var(--dsh-content-font-size, 14px);
-  line-height: 1.62;
-  overflow-wrap: anywhere;
+  --vp-c-bg: var(--dsw-alias-bg-base, #fff);
+  --vp-c-bg-soft: var(--dsw-alias-bg-layer-2, #f6f6f7);
+  --vp-c-brand-1: var(--dsw-alias-label-primary-bluish, #2f6feb);
+  --vp-c-brand-2: var(--vp-c-brand-1);
+  --vp-c-divider: var(--dsw-alias-border-l2, #e2e2e3);
+  --vp-c-text-2: var(--dsw-alias-label-secondary, #67676c);
+  --vp-c-text-3: var(--dsw-alias-label-tertiary, #929295);
+  --vp-code-color: var(--dsw-alias-label-primary, #3c3c43);
+  --vp-code-bg: var(--dsw-alias-bg-layer-2, rgba(127, 127, 127, 0.14));
+  --vp-code-block-bg: var(--dsw-alias-bg-layer-1, rgba(127, 127, 127, 0.08));
+  --vp-code-block-color: var(--dsw-alias-label-primary, #3c3c43);
+  --vp-code-block-divider-color: var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.3));
+  --vp-code-lang-color: var(--dsw-alias-label-tertiary, #929295);
+  --vp-code-line-highlight-color: rgba(127, 127, 127, 0.14);
+  --vp-code-line-number-color: var(--dsw-alias-label-tertiary, #929295);
+  --vp-code-line-diff-add-color: rgba(46, 160, 67, 0.15);
+  --vp-code-line-diff-add-symbol-color: #2ea043;
+  --vp-code-line-diff-remove-color: rgba(248, 81, 73, 0.15);
+  --vp-code-line-diff-remove-symbol-color: #f85149;
+  --vp-code-line-error-color: rgba(248, 81, 73, 0.15);
+  --vp-code-line-warning-color: rgba(210, 153, 34, 0.15);
+  --vp-code-copy-code-border-color: var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.3));
+  --vp-code-copy-code-bg: var(--dsw-alias-bg-layer-2, rgba(127, 127, 127, 0.14));
+  --vp-code-copy-code-hover-border-color: var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.3));
+  --vp-code-copy-code-hover-bg: var(--dsw-alias-bg-base, #fff);
+  --vp-code-copy-code-active-text: var(--dsw-alias-label-secondary, #67676c);
+  --vp-code-link-color: var(--vp-c-brand-1);
+  --vp-code-link-hover-color: var(--vp-c-brand-2);
+  --vp-code-font-size: 0.875em;
+  --vp-code-line-height: 1.7;
+  --vp-font-family-mono: var(--dsh-font-family-code, ui-monospace, sfmono-regular, menlo, monospace);
+  --vp-header-anchor-symbol: '#';
+  --vp-nav-height: 0px;
+  --vp-layout-top-height: 0px;
+  --vp-extra-scroll-margin: 0px;
+  --vp-icon-copy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='rgba(128,128,128,1)' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Crect width='8' height='4' x='8' y='2' rx='1' ry='1'/%3E%3Cpath d='M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2'/%3E%3C/g%3E%3C/svg%3E");
+  --vp-icon-copied: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='rgba(128,128,128,1)' stroke-linecap='round' stroke-linejoin='round' stroke-width='2'%3E%3Crect width='8' height='4' x='8' y='2' rx='1' ry='1'/%3E%3Cpath d='M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2'/%3E%3Cpath d='m9 14l2 2l4-4'/%3E%3C/g%3E%3C/svg%3E");
+}
+/**
+ * Anchors
+ * -------------------------------------------------------------------------- */
+
+.dsh-mdit [id] {
+  scroll-margin-top: calc(
+    2.9375rem + var(--vp-layout-top-height, 0px) +
+      var(--vp-extra-scroll-margin, 1.5rem)
+  );
+
+  @media (min-width: 60rem) {
+    scroll-margin-top: calc(
+      var(--vp-nav-height) + 2.9375rem + var(--vp-layout-top-height, 0px) +
+        var(--vp-extra-scroll-margin, 1.5rem)
+    );
+  }
+
+  @media (min-width: 80rem) {
+    scroll-margin-top: calc(
+      var(--vp-nav-height) + var(--vp-layout-top-height, 0px) +
+        var(--vp-extra-scroll-margin, 1.5rem)
+    );
+  }
 }
 
-/* Markdown document typography */
+/**
+ * Content visibility
+ * -------------------------------------------------------------------------- */
+
+
+/**
+ * Headings
+ * -------------------------------------------------------------------------- */
+
+.dsh-mdit h1,
+.dsh-mdit h2,
+.dsh-mdit h3,
+.dsh-mdit h4,
+.dsh-mdit h5,
+.dsh-mdit h6 {
+  position: relative;
+  font-weight: 600;
+  outline: none;
+}
+
+.dsh-mdit h1 {
+  letter-spacing: -0.02em;
+  line-height: 1.4285714;
+  font-size: 1.75rem;
+}
+
+.dsh-mdit h2 {
+  margin: 3rem 0 1rem;
+  border-top: 1px solid var(--vp-c-divider);
+  padding-top: 1.5rem;
+  letter-spacing: -0.02em;
+  line-height: 1.3333333;
+  font-size: 1.5rem;
+  /* since it already has a top padding of 1.5rem, we don't need extra scroll margin */
+  --vp-extra-scroll-margin: 0px;
+}
+
+.dsh-mdit h3 {
+  margin: 2rem 0 0;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
+  font-size: 1.25rem;
+}
+
+.dsh-mdit h4 {
+  margin: 1.5rem 0 0;
+  letter-spacing: -0.01em;
+  line-height: 1.3333333;
+  font-size: 1.125rem;
+}
+
+.dsh-mdit .header-anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin-left: -0.87em;
+  font-weight: 500;
+  user-select: none;
+  opacity: 0;
+  text-decoration: none;
+  transition:
+    color 0.25s,
+    opacity 0.25s;
+}
+
+.dsh-mdit .header-anchor:before {
+  content: var(--vp-header-anchor-symbol);
+}
+
+.dsh-mdit h1:hover .header-anchor,
+.dsh-mdit h1 .header-anchor:focus,
+.dsh-mdit h2:hover .header-anchor,
+.dsh-mdit h2 .header-anchor:focus,
+.dsh-mdit h3:hover .header-anchor,
+.dsh-mdit h3 .header-anchor:focus,
+.dsh-mdit h4:hover .header-anchor,
+.dsh-mdit h4 .header-anchor:focus,
+.dsh-mdit h5:hover .header-anchor,
+.dsh-mdit h5 .header-anchor:focus,
+.dsh-mdit h6:hover .header-anchor,
+.dsh-mdit h6 .header-anchor:focus {
+  opacity: 1;
+}
+
+@media (min-width: 48rem) {
+  .dsh-mdit h1 {
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    font-size: 2rem;
+  }
+}
+
+.dsh-mdit h2 .header-anchor {
+  top: 1.5rem;
+}
+
+/**
+ * Paragraph and inline elements
+ * -------------------------------------------------------------------------- */
+
+.dsh-mdit p,
+.dsh-mdit img,
+.dsh-mdit summary {
+  margin: 1rem 0;
+}
+
+.dsh-mdit p {
+  line-height: 1.75;
+}
+
+.dsh-mdit blockquote {
+  margin: 1rem 0;
+  border-left: 2px solid var(--vp-c-divider);
+  padding-left: 1rem;
+  transition: border-color 0.5s;
+  color: var(--vp-c-text-2);
+}
+
+.dsh-mdit blockquote > p {
+  margin: 0;
+  font-size: 1rem;
+  transition: color 0.5s;
+}
+
+.dsh-mdit a {
+  font-weight: 500;
+  color: var(--vp-c-brand-1);
+  text-decoration: underline;
+  text-underline-offset: 0.125rem;
+  transition:
+    color 0.25s,
+    opacity 0.25s;
+}
+
+.dsh-mdit a:hover {
+  color: var(--vp-c-brand-2);
+}
+
+.dsh-mdit strong {
+  font-weight: 600;
+}
+
+/**
+ * Lists
+ * -------------------------------------------------------------------------- */
+
+.dsh-mdit ul,
+.dsh-mdit ol {
+  padding-left: 1.25rem;
+  margin: 1rem 0;
+}
+
+.dsh-mdit ul {
+  list-style: disc;
+}
+
+.dsh-mdit ol {
+  list-style: decimal;
+}
+
+.dsh-mdit li + li {
+  margin-top: 0.5rem;
+}
+
+.dsh-mdit li > ol,
+.dsh-mdit li > ul {
+  margin: 0.5rem 0 0;
+}
+
+.dsh-mdit li > p:first-child {
+  margin-top: 0;
+}
+
+.dsh-mdit li > p:last-child {
+  margin-bottom: 0;
+}
+
+.dsh-mdit li.task-list-item {
+  list-style: none;
+}
+
+.dsh-mdit .task-list-item-checkbox {
+  margin: 0 0.25rem 0.125rem -1.25rem;
+  vertical-align: middle;
+  accent-color: var(--vp-c-brand-1);
+}
+
+/**
+ * Footnotes
+ * -------------------------------------------------------------------------- */
+
+.dsh-mdit .footnote-ref a,
+.dsh-mdit .footnote-backref {
+  text-decoration: none;
+}
+
+.dsh-mdit .footnotes {
+  font-size: 0.875rem;
+}
+
+/**
+ * Table
+ * -------------------------------------------------------------------------- */
+
+.dsh-mdit table {
+  display: block;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  overflow-x: auto;
+}
+
+.dsh-mdit tr {
+  background-color: var(--vp-c-bg);
+  border-top: 1px solid var(--vp-c-divider);
+  transition: background-color 0.5s;
+}
+
+.dsh-mdit tr:nth-child(2n) {
+  background-color: var(--vp-c-bg-soft);
+}
+
+.dsh-mdit th,
+.dsh-mdit td {
+  border: 1px solid var(--vp-c-divider);
+  padding: 0.5rem 1rem;
+}
+
+.dsh-mdit th {
+  text-align: left;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--vp-c-text-2);
+  background-color: var(--vp-c-bg-soft);
+}
+
+.dsh-mdit td {
+  font-size: 0.875rem;
+}
+
+/**
+ * Decorational elements
+ * -------------------------------------------------------------------------- */
+
+.dsh-mdit hr {
+  margin: 1rem 0;
+  border: none;
+  border-top: 1px solid var(--vp-c-divider);
+}
+
+/**
+ * Custom Block
+ * -------------------------------------------------------------------------- */
+
+.dsh-mdit .custom-block {
+  margin: 1rem 0;
+}
+
+.dsh-mdit .custom-block p {
+  margin: 0.5rem 0;
+  line-height: 1.7142857;
+}
+
+.dsh-mdit .custom-block p:first-child {
+  margin: 0;
+}
+
+.dsh-mdit .custom-block div[class*='language-'] {
+  margin: 0.5rem 0 !important;
+  border-radius: 0.5rem;
+}
+
+.dsh-mdit .custom-block div[class*='language-'] code {
+  font-weight: 400;
+  background-color: transparent;
+}
+
+.dsh-mdit .custom-block .vp-code-group,
+.dsh-mdit .custom-block [class*='vp-code-block'] {
+  margin-top: 0.5rem;
+}
+
+.dsh-mdit .custom-block .vp-code-group .tabs {
+  margin: 0;
+  border-radius: 0.5rem 0.5rem 0 0;
+}
+
+.dsh-mdit .custom-block .vp-code-group div[class*='language-'],
+.dsh-mdit .custom-block [class*='vp-code-block'] div[class*='language-'] {
+  margin-top: 0 !important;
+}
+
+/**
+ * Code
+ * -------------------------------------------------------------------------- */
+
+/* inline code */
+.dsh-mdit :not(pre, h1, h2, h3, h4, h5, h6) > code {
+  font-size: var(--vp-code-font-size);
+  color: var(--vp-code-color);
+}
+
+.dsh-mdit :not(pre) > code {
+  border-radius: 0.25rem;
+  padding: 0.1875rem 0.375rem;
+  background-color: var(--vp-code-bg);
+  transition:
+    color 0.25s,
+    background-color 0.5s;
+}
+
+.dsh-mdit a > code {
+  color: var(--vp-code-link-color);
+}
+
+.dsh-mdit a:hover > code {
+  color: var(--vp-code-link-hover-color);
+}
+
+.dsh-mdit h1 > code,
+.dsh-mdit h2 > code,
+.dsh-mdit h3 > code,
+.dsh-mdit h4 > code {
+  font-size: 0.9em;
+}
+
+.dsh-mdit div[class*='language-'],
+.vp-block {
+  position: relative;
+  margin: 1rem -1.5rem;
+  background-color: var(--vp-code-block-bg);
+  overflow-x: auto;
+  transition: background-color 0.5s;
+}
+
+@media (min-width: 40rem) {
+  .dsh-mdit div[class*='language-'],
+  .vp-block {
+    border-radius: 0.5rem;
+    margin: 1rem 0;
+  }
+}
+
+@media not all and (min-width: 40rem) {
+  .dsh-mdit li div[class*='language-'] {
+    border-radius: 0.5rem 0 0 0.5rem;
+  }
+}
+
+.dsh-mdit div[class*='language-'] + div[class*='language-'],
+.dsh-mdit div[class$='-api'] + div[class*='language-'],
+.dsh-mdit div[class*='language-'] + div[class$='-api'] > div[class*='language-'] {
+  margin-top: -0.5rem;
+}
+
+.dsh-mdit [class*='language-'] pre,
+.dsh-mdit [class*='language-'] code {
+  -moz-tab-size: 4;
+  -o-tab-size: 4;
+  tab-size: 4;
+}
+
+.dsh-mdit [class*='language-'] pre {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding: 1.25rem 0;
+  background: transparent;
+  overflow-x: auto;
+  /*rtl:ignore*/
+  text-align: left;
+}
+
+.dsh-mdit [class*='language-'] code {
+  display: block;
+  padding: 0 1.5rem;
+  width: fit-content;
+  min-width: 100%;
+  line-height: var(--vp-code-line-height);
+  font-size: var(--vp-code-font-size);
+  color: var(--vp-code-block-color);
+  transition: color 0.5s;
+}
+
+.dsh-mdit [class*='language-'] code .highlighted {
+  background-color: var(--vp-code-line-highlight-color);
+  transition: background-color 0.5s;
+  margin: 0 -1.5rem;
+  padding: 0 1.5rem;
+  width: calc(100% + 2 * 1.5rem);
+  display: inline-block;
+}
+
+.dsh-mdit [class*='language-'] code .highlighted.error {
+  background-color: var(--vp-code-line-error-color);
+}
+
+.dsh-mdit [class*='language-'] code .highlighted.warning {
+  background-color: var(--vp-code-line-warning-color);
+}
+
+.dsh-mdit [class*='language-'] code .diff {
+  transition: background-color 0.5s;
+  margin: 0 -1.5rem;
+  padding: 0 1.5rem;
+  width: calc(100% + 2 * 1.5rem);
+  display: inline-block;
+}
+
+.dsh-mdit [class*='language-'] code .diff::before {
+  position: absolute;
+  left: 0.625rem;
+}
+
+.dsh-mdit [class*='language-'] .has-focused-lines .line:not(.has-focus) {
+  filter: blur(0.095rem);
+  opacity: 0.4;
+  transition:
+    filter 0.35s,
+    opacity 0.35s;
+}
+
+.dsh-mdit [class*='language-'] .has-focused-lines .line:not(.has-focus) {
+  opacity: 0.7;
+  transition:
+    filter 0.35s,
+    opacity 0.35s;
+}
+
+.dsh-mdit [class*='language-']:hover .has-focused-lines .line:not(.has-focus) {
+  filter: blur(0);
+  opacity: 1;
+}
+
+.dsh-mdit [class*='language-'] code .diff.remove {
+  background-color: var(--vp-code-line-diff-remove-color);
+  opacity: 0.7;
+}
+
+.dsh-mdit [class*='language-'] code .diff.remove::before {
+  content: '-';
+  color: var(--vp-code-line-diff-remove-symbol-color);
+}
+
+.dsh-mdit [class*='language-'] code .diff.add {
+  background-color: var(--vp-code-line-diff-add-color);
+}
+
+.dsh-mdit [class*='language-'] code .diff.add::before {
+  content: '+';
+  color: var(--vp-code-line-diff-add-symbol-color);
+}
+
+.dsh-mdit div[class*='language-'].line-numbers-mode {
+  /*rtl:ignore*/
+  padding-left: 2rem;
+}
+
+.dsh-mdit .line-numbers-wrapper {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /*rtl:ignore*/
+  left: 0;
+  z-index: 3;
+  /*rtl:ignore*/
+  border-right: 1px solid var(--vp-code-block-divider-color);
+  padding-top: 1.25rem;
+  width: 2rem;
+  text-align: center;
+  font-family: var(--vp-font-family-mono);
+  line-height: var(--vp-code-line-height);
+  font-size: var(--vp-code-font-size);
+  color: var(--vp-code-line-number-color);
+  transition:
+    border-color 0.5s,
+    color 0.5s;
+}
+
+.dsh-mdit [class*='language-'] > button.copy {
+  /*rtl:ignore*/
+  direction: ltr;
+  position: absolute;
+  top: 0.75rem;
+  /*rtl:ignore*/
+  right: 0.75rem;
+  z-index: 3;
+  border: 1px solid var(--vp-code-copy-code-border-color);
+  border-radius: 0.25rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  background-color: var(--vp-code-copy-code-bg);
+  opacity: 0;
+  cursor: pointer;
+  background-image: var(--vp-icon-copy);
+  background-position: 50%;
+  background-size: 1.25rem;
+  background-repeat: no-repeat;
+  transition:
+    border-color 0.25s,
+    background-color 0.25s,
+    opacity 0.25s;
+}
+
+.dsh-mdit [class*='language-']:hover > button.copy,
+.dsh-mdit [class*='language-'] > button.copy:focus {
+  opacity: 1;
+}
+
+.dsh-mdit [class*='language-'] > button.copy:hover,
+.dsh-mdit [class*='language-'] > button.copy.copied {
+  border-color: var(--vp-code-copy-code-hover-border-color);
+  background-color: var(--vp-code-copy-code-hover-bg);
+}
+
+.dsh-mdit [class*='language-'] > button.copy.copied,
+.dsh-mdit [class*='language-'] > button.copy:hover.copied {
+  /*rtl:ignore*/
+  border-radius: 0 0.25rem 0.25rem 0;
+  background-color: var(--vp-code-copy-code-hover-bg);
+  background-image: var(--vp-icon-copied);
+}
+
+.dsh-mdit [class*='language-'] > button.copy.copied::before,
+.dsh-mdit [class*='language-'] > button.copy:hover.copied::before {
+  position: relative;
+  top: -1px;
+  /*rtl:ignore*/
+  transform: translateX(calc(-100% - 1px));
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid var(--vp-code-copy-code-hover-border-color);
+  /*rtl:ignore*/
+  border-right: 0;
+  /*rtl:ignore*/
+  border-radius: 0.25rem 0 0 0.25rem;
+  padding: 0 0.625rem;
+  width: fit-content;
+  height: 2.5rem;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--vp-code-copy-code-active-text);
+  background-color: var(--vp-code-copy-code-hover-bg);
+  white-space: nowrap;
+  content: attr(data-copied);
+}
+
+.dsh-mdit [class*='language-'] > span.lang {
+  position: absolute;
+  top: 0.125rem;
+  /*rtl:ignore*/
+  right: 0.5rem;
+  z-index: 2;
+  font-size: 0.75rem;
+  font-weight: 500;
+  user-select: none;
+  color: var(--vp-code-lang-color);
+  transition:
+    color 0.4s,
+    opacity 0.4s;
+}
+
+.dsh-mdit [class*='language-']:hover > button.copy + span.lang,
+.dsh-mdit [class*='language-'] > button.copy:focus + span.lang {
+  opacity: 0;
+}
+
+/**
+ * External links
+ * -------------------------------------------------------------------------- */
+
+/* prettier-ignore */
+:is(.vp-external-link-icon, .dsh-mdit a[href*='://'], .dsh-mdit a[target='_blank']):not(:is(.no-icon, svg a, :has(img, svg)))::after {
+  display: inline;
+  margin-left: 0.25rem;
+  padding-left: 0.6875rem;
+  background: currentColor;
+  color: var(--vp-c-text-3);
+  flex-shrink: 0;
+  --icon: url("data:image/svg+xml, %3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' %3E%3Cpath d='M0 0h24v24H0V0z' fill='none' /%3E%3Cpath d='M9 5v2h6.59L4 18.59 5.41 20 17 8.41V15h2V5H9z' /%3E%3C/svg%3E");
+  -webkit-mask-image: var(--icon);
+  mask-image: var(--icon);
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  /*rtl:raw:transform: scaleX(-1);*/
+  vertical-align: middle;
+  font-size: 0.5625rem;
+}
+
+.vp-external-link-icon::after {
+  content: '\2060';
+}
+
+/* prettier-ignore */
+.external-link-icon-enabled :is(.dsh-mdit a[href*='://'], .dsh-mdit a[target='_blank']):not(:is(.no-icon, svg a, :has(img, svg)))::after {
+  content: '\2060';
+  color: currentColor;
+}
+
+
+/* --------------------------------------------------------------------------
+ * Row chrome outside the ported document styles
+ * ----------------------------------------------------------------------- */
+
+.dsh-mdit {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--dsw-alias-label-primary, inherit);
+  font-size: var(--dsh-content-font-size, 16px);
+  line-height: 1.6;
+}
 
 .dsh-mdit-prose {
   min-width: 0;
 }
 
-/* One wrapper per top-level block: layout-transparent so the block's own
-   element keeps the prose typography, and stable so React reuses it. */
+/* One layout-transparent wrapper per top-level block; React reuses it. */
 .dsh-mdit-block {
   display: contents;
 }
 
-.dsh-mdit-prose .dsh-mdit-block:first-child > :first-child {
-  margin-top: 0;
+.dsh-mdit-think {
+  margin: 1rem 0;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 2px solid var(--vp-c-divider);
+  color: var(--vp-c-text-2);
+  font-size: var(--dsh-content-font-size-secondary, 0.875rem);
 }
 
-.dsh-mdit-prose .dsh-mdit-block:last-child > :last-child {
-  margin-bottom: 0;
+.dsh-mdit-think__summary {
+  color: var(--vp-c-text-3);
+  cursor: pointer;
+  user-select: none;
 }
 
-.dsh-mdit-prose p {
-  margin: 0 0 0.8em;
+.dsh-mdit-think__body {
+  margin-top: 0.5rem;
 }
 
-.dsh-mdit-prose h1,
-.dsh-mdit-prose h2,
-.dsh-mdit-prose h3,
-.dsh-mdit-prose h4,
-.dsh-mdit-prose h5,
-.dsh-mdit-prose h6 {
-  margin: 1.1em 0 0.5em;
-  font-weight: 600;
-  line-height: 1.35;
+.dsh-mdit-stopped {
+  display: inline-block;
+  margin: 0.5rem 0;
+  color: var(--vp-c-text-3);
+  font-size: var(--dsh-content-font-size-secondary, 0.875rem);
 }
 
-.dsh-mdit-prose h1 {
-  font-size: 1.45em;
-}
-
-.dsh-mdit-prose h2 {
-  font-size: 1.25em;
-}
-
-.dsh-mdit-prose h3 {
-  font-size: 1.1em;
-}
-
-.dsh-mdit-prose h4,
-.dsh-mdit-prose h5,
-.dsh-mdit-prose h6 {
-  font-size: 1em;
-}
-
-.dsh-mdit-prose ul,
-.dsh-mdit-prose ol {
-  margin: 0 0 0.8em;
-  padding-inline-start: 1.6em;
-}
-
-.dsh-mdit-prose li + li {
-  margin-top: 0.2em;
-}
-
-.dsh-mdit-prose a {
-  color: var(--dsw-alias-label-primary-bluish, #2f6feb);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.dsh-mdit-prose code {
-  font-family: var(--dsh-font-family-code, ui-monospace, sfmono-regular, menlo, monospace);
-  font-size: 0.92em;
-  padding: 0.12em 0.34em;
-  border-radius: 4px;
-  background: var(--dsw-alias-bg-layer-2, rgba(127, 127, 127, 0.14));
-}
-
-.dsh-mdit-prose pre {
-  margin: 0 0 0.9em;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--dsw-alias-bg-layer-2, rgba(127, 127, 127, 0.14));
-  overflow-x: auto;
-}
-
-.dsh-mdit-prose pre code {
-  padding: 0;
-  background: none;
-}
-
-.dsh-mdit-prose blockquote {
-  margin: 0 0 0.9em;
-  padding: 0.1em 0 0.1em 12px;
-  border-inline-start: 2px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.35));
-  color: var(--dsw-alias-label-secondary, inherit);
-}
-
-.dsh-mdit-prose table {
+.dsh-mdit-image {
   display: block;
-  margin: 0 0 0.9em;
-  border-collapse: collapse;
+  max-width: min(100%, 420px);
+  border-radius: 0.5rem;
+}
+
+.dsh-mdit-imagePending {
+  color: var(--vp-c-text-3);
+  font-size: var(--dsh-content-font-size-secondary, 0.875rem);
+}
+
+.dsh-mdit-unknown {
+  margin: 1rem 0;
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--vp-code-block-bg);
+  font-family: var(--vp-font-family-mono);
+  font-size: 0.875em;
   overflow-x: auto;
 }
 
-.dsh-mdit-prose th,
-.dsh-mdit-prose td {
-  padding: 4px 10px;
-  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.3));
-}
-
-.dsh-mdit-prose th {
-  font-weight: 600;
-  background: var(--dsw-alias-bg-layer-1, rgba(127, 127, 127, 0.08));
-}
-
-.dsh-mdit-prose hr {
-  margin: 1em 0;
-  border: 0;
-  border-top: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.3));
-}
-
-.dsh-mdit-prose img {
-  max-width: 100%;
-}
-
+/* Reasoning bodies keep the compact document typography. */
 .dsh-mdit-prose--compact {
-  font-size: var(--dsh-content-font-size-secondary, 13px);
-  line-height: 1.55;
+  font-size: var(--dsh-content-font-size-secondary, 0.875rem);
 }
 
 .dsh-mdit-prose--compact h1,
@@ -156,47 +759,38 @@
   font-size: 1em;
 }
 
-/* Reasoning disclosure, stopped marker, images, and the unknown-block fallback */
-
-.dsh-mdit-think {
-  padding-inline-start: 10px;
-  border-inline-start: 2px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.3));
-  color: var(--dsw-alias-label-secondary, inherit);
-  font-size: var(--dsh-content-font-size-secondary, 13px);
+/* The chat column has its own insets; a code block must not bleed past them. */
+.dsh-mdit div[class*='language-'] {
+  margin: 1rem 0;
+  border-radius: 0.5rem;
 }
 
-.dsh-mdit-think__summary {
-  color: var(--dsw-alias-label-tertiary, inherit);
-  cursor: pointer;
-  user-select: none;
+/* --------------------------------------------------------------------------
+ * Shiki dual themes
+ *
+ * The highlighter emits `--shiki-light` / `--shiki-dark` properties; this
+ * stylesheet picks the palette that matches the application color scheme.
+ * ----------------------------------------------------------------------- */
+
+.dsh-mdit .shiki {
+  background-color: var(--shiki-light-bg, var(--vp-code-block-bg));
+  color: var(--shiki-light, var(--vp-code-block-color));
 }
 
-.dsh-mdit-think__body {
-  margin-top: 6px;
+.dsh-mdit .shiki span {
+  color: var(--shiki-light, inherit);
+  unicode-bidi: isolate;
 }
 
-.dsh-mdit-stopped {
-  color: var(--dsw-alias-label-tertiary, inherit);
-  font-size: var(--dsh-content-font-size-secondary, 13px);
+.dsh-mdit .shiki-plain {
+  background-color: var(--vp-code-block-bg);
 }
 
-.dsh-mdit-image {
-  display: block;
-  max-width: min(100%, 420px);
-  border-radius: 8px;
+body[data-ds-dark-theme] .dsh-mdit .shiki {
+  background-color: var(--shiki-dark-bg, var(--vp-code-block-bg));
+  color: var(--shiki-dark, var(--vp-code-block-color));
 }
 
-.dsh-mdit-imagePending {
-  color: var(--dsw-alias-label-tertiary, inherit);
-  font-size: var(--dsh-content-font-size-secondary, 13px);
-}
-
-.dsh-mdit-unknown {
-  margin: 0;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: var(--dsw-alias-bg-layer-2, rgba(127, 127, 127, 0.14));
-  font-family: var(--dsh-font-family-code, ui-monospace, sfmono-regular, menlo, monospace);
-  font-size: 0.9em;
-  overflow-x: auto;
+body[data-ds-dark-theme] .dsh-mdit .shiki span {
+  color: var(--shiki-dark, inherit);
 }

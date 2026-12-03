@@ -5,10 +5,14 @@ Replaces the Chat transcript's assistant renderer with a markdown-it pipeline. E
 ## What changes
 
 - Assistant prose and reasoning blocks render through markdown-it with raw HTML disabled.
-- Streaming replies render incrementally: all but the trailing two top-level blocks freeze as stable React elements, only the source tail re-parses on each chunk, and a trailing unclosed fence escapes only its newly completed lines.
+- Streaming replies render incrementally: all but the trailing two top-level blocks freeze as stable React elements and only the source tail re-parses on each chunk.
+- GFM tables, strikethrough, task lists, and footnotes; CJK-adjacent emphasis renders as strong text.
+- Fenced code renders through one shared fence builder: Shiki highlighting with the GitHub light and dark themes, a language label, and a copy button.
+- Tables carry `tabindex="0"` so an overflowing table can be scrolled from the keyboard; absolute HTTP(S) links get `target="_blank"` and `rel="noreferrer noopener"`.
 - Reasoning blocks become a disclosure row whose summary is the first line of the block.
 - Durable image blocks resolve through the Chat view's authorized image loader.
 - Interrupted replies keep their stopped marker.
+- Document styles are ported from VitePress's default theme (`vp-doc.css`), with `.vp-doc` renamed to `.dsh-mdit` and its design variables mapped onto DeepSeek Harness theme tokens.
 
 The replacement is a Slot cell shadow: the bundle registers the `assistant-step` key of the `conversation.chat.node` keyed Slot at priority `-1`, which the Slot registry documents as an intentional presentation replacement. The shipped renderer stays registered underneath, so disabling or removing the bundle restores it without restarting or rebuilding anything.
 
@@ -16,7 +20,9 @@ The replacement is a Slot cell shadow: the bundle registers the `assistant-step`
 
 - Tool calls, file reads, diffs, and other tool rows come from their own Chat nodes and render unchanged.
 - User messages, turn actions, feedback controls, and the composer are untouched.
-- Markdown features that the built-in pipeline adds through extensions are absent: TeX math, syntax-highlighted fences, file mentions, and local-path image resolution.
+- TeX math, file mentions, and local-path image resolution from the built-in pipeline are absent.
+- Syntax highlighting covers a bounded grammar set (TypeScript, shell, JSON, Python, HTML, CSS, Markdown, YAML, diff); any other language renders as plain escaped code because the bundle ships no split chunks.
+- A streaming fence body is rebuilt on every chunk, highlighting included. Frozen prose blocks still only re-parse their tail.
 - Reference-style links and footnotes resolve document-wide, so a reference whose definition sits above the streaming freeze boundary renders literally until the reply settles and the full render replaces it.
 - A CRLF fence body or an indented fence opening keeps the ordinary tail parse instead of the fence fast path.
 
@@ -30,9 +36,13 @@ The replacement is a Slot cell shadow: the bundle registers the `assistant-step`
 | `contracts.ts` | The DeepSeek Harness browser contracts this bundle reads |
 | `locale.ts` | Locale namespace and dictionaries |
 | `view/` | The assistant row: React component, block selection, stylesheet |
-| `render/` | markdown-it rendering: shared parser, settled render, incremental streaming renderer |
+| `render/` | markdown-it pipeline, incremental streaming renderer, highlighting, and per-feature renderer rules (`render/plugins/`) |
 
 The host half, `src/index.ts`, is an empty apply that exists only so the Loader can activate the row.
+
+## Styles
+
+The document rules in `view/styles.css` are ported from VitePress's default theme (`vp-doc.css`, MIT licensed), with `.vp-doc` renamed to `.dsh-mdit`. The `--vp-*` design variables are mapped once onto DeepSeek Harness theme tokens, so the ported rules follow the application's light and dark palettes instead of VitePress's own.
 
 ## Install
 

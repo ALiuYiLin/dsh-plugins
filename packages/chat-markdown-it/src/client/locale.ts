@@ -14,6 +14,8 @@ export const en: Record<string, string> = {
   stopped: 'Stopped',
   imageLoading: 'Loading image…',
   unknownBlock: 'Unsupported block',
+  codeCopy: 'Copy code',
+  codeCopied: 'Copied',
 }
 
 /** Chinese chrome of the rendered row. */
@@ -22,4 +24,6 @@ export const zh: Record<string, string> = {
   stopped: '已停止',
   imageLoading: '正在加载图片…',
   unknownBlock: '无法渲染的内容块',
+  codeCopy: '复制代码',
+  codeCopied: '已复制',
 }

@@ -4,9 +4,15 @@ This bundle replaces the Chat transcript's assistant renderer with a markdown-it
 
 ## What you see
 
-Assistant replies render through markdown-it instead of the built-in Micromark pipeline. Prose keeps headings, lists, tables, strikethrough, inline code, fenced code, blockquotes, and links. Thinking blocks collapse into a disclosure row summarized by their first line. Durable images still resolve through the Chat view, and an interrupted reply keeps its stopped marker.
+Assistant replies render through markdown-it instead of the built-in Micromark pipeline. Prose keeps headings, lists, GFM tables, strikethrough, task-list checkboxes, footnotes, blockquotes, and links, with Chinese-adjacent emphasis rendering correctly.
 
-Streaming replies render incrementally: finished blocks are frozen as stable elements and only the growing tail re-parses on each new chunk, so a long reply stays responsive. A trailing unclosed code fence escapes only the lines that just completed.
+Fenced code is syntax highlighted (GitHub light and dark palettes) with a language label and a copy button. Tables can take keyboard focus when they overflow, and absolute links open in a separate tab.
+
+Thinking blocks collapse into a disclosure row summarized by their first line. Durable images still resolve through the Chat view, and an interrupted reply keeps its stopped marker.
+
+Streaming replies render incrementally: finished blocks are frozen as stable elements and only the growing tail re-parses on each new chunk, so a long reply stays responsive. A trailing unclosed code fence renders through the same code-block wrapper as a settled one.
+
+Document styles follow the VitePress default theme, adapted to the application's light and dark palettes.
 
 ## What stays the same
 
@@ -14,10 +20,11 @@ Tool rows, user messages, turn actions, feedback controls, history paging, and t
 
 ## Limitations
 
-- TeX math and syntax highlighting are not rendered; fenced code shows as plain code.
+- TeX math, file mentions, and local-path image rewriting are not rendered.
+- Syntax highlighting covers TypeScript, shell, JSON, Python, HTML, CSS, Markdown, YAML, and diff; other languages show as plain code.
+- A streaming fenced block is re-rendered on every chunk, highlighting included.
 - Reference-style links and footnotes whose definition sits above the streaming freeze boundary show literally until the reply settles.
 - CRLF fence bodies and indented fence openings fall back to the ordinary tail parse.
-- File mentions and local-path image rewriting from the built-in renderer are absent.
 - Raw HTML is escaped, never rendered as markup.
 
 ## Turn it off

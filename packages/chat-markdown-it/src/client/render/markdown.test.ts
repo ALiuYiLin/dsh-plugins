@@ -5,7 +5,7 @@ import { renderMarkdown } from './markdown.ts'
 test('renders GFM headings, tables, and strikethrough', () => {
   const html = renderMarkdown('# Title\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n~~gone~~')
   assert.match(html, /<h1>Title<\/h1>/u)
-  assert.match(html, /<table>/u)
+  assert.match(html, /<table tabindex="0">/u)
   assert.match(html, /<s>gone<\/s>/u)
 })
 
@@ -24,4 +24,53 @@ test('keeps a single tilde literal', () => {
   const html = renderMarkdown('10~20')
   assert.match(html, /10~20/u)
   assert.doesNotMatch(html, /<s>/u)
+})
+
+test('renders task list items as disabled checkboxes', () => {
+  const html = renderMarkdown('- [x] done\n- [ ] open')
+  assert.match(html, /class="task-list-item-checkbox"/u)
+  assert.match(html, /type="checkbox"/u)
+  assert.match(html, /checked/u)
+  assert.match(html, /disabled/u)
+})
+
+test('renders footnotes with a trailing section', () => {
+  const html = renderMarkdown('A claim.[^one]\n\n[^one]: The note.')
+  assert.match(html, /class="footnote-ref"/u)
+  assert.match(html, /<section class="footnotes">/u)
+  assert.match(html, /The note\./u)
+})
+
+test('renders CJK-adjacent emphasis', () => {
+  assert.match(renderMarkdown('针对**“重连速度”**，'), /<strong>“重连速度”<\/strong>/u)
+  assert.match(renderMarkdown('**注意：**内容'), /<strong>注意：<\/strong>内容/u)
+})
+
+test('tags absolute links for a separate tab', () => {
+  const html = renderMarkdown('[site](https://example.com)')
+  assert.match(html, /target="_blank"/u)
+  assert.match(html, /rel="noreferrer noopener"/u)
+})
+
+test('renders a fenced block through the shared code-block wrapper', () => {
+  const html = renderMarkdown('```ts\nconst a: number = 1\n```')
+  assert.match(html, /<div class="language-ts">/u)
+  assert.match(html, /<span class="lang">ts<\/span>/u)
+  assert.match(html, /data-dsh-mdit-copy/u)
+  assert.match(html, /<pre class="shiki[^"]*"/u)
+  assert.match(html, /--shiki-light:/u)
+  assert.match(html, /--shiki-dark:/u)
+})
+
+test('falls back to plain escaped code outside the bundled grammar set', () => {
+  const html = renderMarkdown('```not-a-language\n<b>&\n```')
+  assert.match(html, /<div class="language-not-a-language">/u)
+  assert.match(html, /<pre class="shiki-plain"><code>&lt;b&gt;&amp;/u)
+  assert.doesNotMatch(html, /<pre class="shiki shiki-themes/u)
+})
+
+test('uses the copy labels supplied through env', () => {
+  const html = renderMarkdown('```js\nlet a = 1\n```', { copyLabel: '复制代码', copiedLabel: '已复制' })
+  assert.match(html, /title="复制代码"/u)
+  assert.match(html, /data-copied="已复制"/u)
 })

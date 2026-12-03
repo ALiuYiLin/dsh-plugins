@@ -116,7 +116,7 @@ const settled = render({
 
 assert.match(settled, /data-dsh-markdown-it=""/u, 'the row must carry its root marker')
 assert.match(settled, /<h1>Answer<\/h1>/u, 'prose must render through markdown-it')
-assert.match(settled, /<table>/u, 'prose must keep the GFM table')
+assert.match(settled, /<table tabindex="0">/u, 'prose must keep the GFM table')
 assert.match(settled, /<details class="dsh-mdit-think">/u, 'reasoning must render as a disclosure')
 assert.match(settled, /Plan the answer/u, 'the reasoning summary must use the first line')
 assert.match(settled, /t:imageLoading/u, 'an image block must show the loader placeholder')

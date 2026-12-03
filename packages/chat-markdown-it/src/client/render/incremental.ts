@@ -8,15 +8,19 @@
  * those blocks' HTML, keeps only the source tail in the fresh parse, and
  * returns every frozen block as the same object so React reuses it.
  *
- * A trailing unclosed fence cannot freeze as a block, so its completed lines
- * are escaped once and only the growing line is re-escaped on each update.
+ * A trailing unclosed fence cannot freeze as a block. It renders through the
+ * same fence builder as a settled fence, so the wrapper, copy button, and
+ * highlighted body stay identical; only the body grows.
  *
  * Known deviation, shared with any prefix-freeze scheme: reference-style links
  * and footnotes resolve document-wide, so a reference whose definition sits on
  * the other side of the freeze boundary renders literally until the settled
  * render replaces this output.
  */
+import type { MarkdownEnv } from './env.ts'
 import { markdown } from './markdown.ts'
+import { fenceLabels, fenceLang, renderFenceHtml } from './plugins/fence.ts'
+import type { FenceLabels } from './plugins/fence.ts'
 
 /** One rendered top-level block; `key` is its absolute source start offset. */
 export interface RenderedBlock {
@@ -27,24 +31,12 @@ export interface RenderedBlock {
 /** One render frame: the whole document as ordered blocks. */
 export interface IncrementalFrame {
   readonly blocks: readonly RenderedBlock[]
-  /** Bumped when non-append input discarded the frozen prefix. */
+  /** Bumped when non-append input or new chrome discarded the frozen prefix. */
   readonly generation: number
 }
 
 /** Trailing blocks kept unstable; appended text reshapes at most the last one. */
 const UNSTABLE_TAIL_BLOCKS = 2
-
-/** markdown-it's default fence language class prefix; the shared instance keeps the default. */
-const LANG_PREFIX = 'language-'
-
-const HTML_ESCAPE_TEST = /[&<>"]/u
-const HTML_ESCAPE_REPLACE = /[&<>"]/gu
-const HTML_REPLACEMENTS: Readonly<Record<string, string>> = {
-  '&': '&amp;',
-  '<': '&lt;',
-  '>': '&gt;',
-  '"': '&quot;',
-}
 
 /** One markdown-it token, derived from the shared instance so no type import is needed. */
 type Token = ReturnType<typeof markdown.parse>[number]
@@ -64,24 +56,11 @@ interface OpenFenceState {
   readonly markerLength: number
   /** Absolute offset where the fence body starts. */
   readonly contentStart: number
-  /** The fence's opening HTML, up to and including `<code …>`. */
-  readonly openingHtml: string
+  /** Sanitized language word of the opening info string. */
+  readonly lang: string
+  /** Chrome the fence was opened with; a locale change discards this state. */
+  readonly labels: FenceLabels
   readonly blockKey: number
-  /** Escaped HTML of the already completed body lines. */
-  escaped: string
-  /** Body length whose escape is already in {@link escaped}. */
-  committedLength: number
-}
-
-/**
- * Escape text exactly as markdown-it's renderer does.
- * @param text - raw source text.
- * @returns the text with the four escaped HTML characters replaced.
- */
-function escapeHtml(text: string): string {
-  return HTML_ESCAPE_TEST.test(text)
-    ? text.replace(HTML_ESCAPE_REPLACE, char => HTML_REPLACEMENTS[char] ?? char)
-    : text
 }
 
 /**
@@ -138,10 +117,11 @@ function placeBlocks(blocks: readonly Token[][], base: number, starts: readonly 
 /**
  * Render one top-level block through markdown-it's own renderer.
  * @param block - the block's tokens and key.
+ * @param env - render context handed to the renderer rules.
  * @returns the cached block.
  */
-function renderBlock(block: BlockPlacement): RenderedBlock {
-  return { key: block.key, html: markdown.renderer.render([...block.tokens], markdown.options, {}) }
+function renderBlock(block: BlockPlacement, env: MarkdownEnv): RenderedBlock {
+  return { key: block.key, html: markdown.renderer.render([...block.tokens], markdown.options, env) }
 }
 
 /**
@@ -170,10 +150,11 @@ function containsClosingFence(text: string, marker: '`' | '~', markerLength: num
 
 /**
  * Render one streaming document incrementally. One instance accumulates one
- * append-only document; non-append input resets it.
+ * append-only document; non-append input or new render chrome resets it.
  */
 export class IncrementalMarkdownRenderer {
   private previousText = ''
+  private envKey = ''
   private tailStart = 0
   private frozen: RenderedBlock[] = []
   private generation = 0
@@ -184,11 +165,17 @@ export class IncrementalMarkdownRenderer {
   /**
    * Render the accumulated document.
    * @param text - the full accumulated Markdown source.
+   * @param env - render context, such as the localized code-block chrome.
    * @returns the document as ordered blocks; frozen blocks keep their identity.
    */
-  render(text: string): IncrementalFrame {
-    if (text === this.cachedText && this.cachedFrame !== null) return this.cachedFrame
-    if (!text.startsWith(this.previousText)) this.reset()
+  render(text: string, env: MarkdownEnv = {}): IncrementalFrame {
+    const envKey = `${env.copyLabel ?? ''}\u0000${env.copiedLabel ?? ''}`
+    if (text === this.cachedText && envKey === this.envKey && this.cachedFrame !== null) {
+      return this.cachedFrame
+    }
+    if (this.previousText !== '' && envKey !== this.envKey) this.reset(envKey)
+    if (!text.startsWith(this.previousText)) this.reset(envKey)
+    this.envKey = envKey
     this.previousText = text
 
     if (this.openFence !== null) {
@@ -204,22 +191,23 @@ export class IncrementalMarkdownRenderer {
     const placed = placeBlocks(splitTopLevelBlocks(markdown.parse(slice, {})), base, starts)
     const freezeCount = Math.max(0, placed.length - UNSTABLE_TAIL_BLOCKS)
     if (freezeCount > 0) {
-      for (const block of placed.slice(0, freezeCount)) this.frozen.push(renderBlock(block))
+      for (const block of placed.slice(0, freezeCount)) this.frozen.push(renderBlock(block, env))
       const firstUnstable = placed[freezeCount]
       if (firstUnstable !== undefined && firstUnstable.start >= 0) this.tailStart = firstUnstable.start
     }
     const tail = placed.slice(freezeCount)
-    const opened = this.openTrailingFence(text, tail, starts, base)
+    const opened = this.openTrailingFence(text, tail, starts, base, env)
     if (opened !== null) return this.store(text, opened)
     return this.store(text, {
-      blocks: [...this.frozen, ...tail.map(renderBlock)],
+      blocks: [...this.frozen, ...tail.map(block => renderBlock(block, env))],
       generation: this.generation,
     })
   }
 
-  /** Drop all retained state after non-append input. */
-  private reset(): void {
+  /** Drop all retained state after non-append input or a chrome change. */
+  private reset(envKey: string): void {
     this.previousText = ''
+    this.envKey = envKey
     this.tailStart = 0
     this.frozen = []
     this.openFence = null
@@ -241,6 +229,7 @@ export class IncrementalMarkdownRenderer {
    * @param tail - the parse's unstable tail.
    * @param starts - line start offsets of the parsed slice.
    * @param base - absolute offset the parsed slice starts at.
+   * @param env - render context handed to the renderer rules.
    * @returns the frame when the tail ends in an open fence, otherwise null.
    */
   private openTrailingFence(
@@ -248,6 +237,7 @@ export class IncrementalMarkdownRenderer {
     tail: readonly BlockPlacement[],
     starts: readonly number[],
     base: number,
+    env: MarkdownEnv,
   ): IncrementalFrame | null {
     const last = tail.at(-1)
     const token = last?.tokens[0]
@@ -267,33 +257,22 @@ export class IncrementalMarkdownRenderer {
     const contentStart = base + nextLineStart
     const content = text.slice(contentStart)
     // CRLF bodies reach the renderer as LF, and an indented opening line
-    // strips that indentation from every body line; this path escapes raw
+    // strips that indentation from every body line; this path renders raw
     // text, so it serves only the verbatim body the parser kept unchanged.
     if (content.includes('\r')) return null
     if (last.start < 0 || /^ {1,3}/u.test(text.slice(last.start, contentStart))) return null
     if (containsClosingFence(content, marker, markup.length)) return null
-    // The parser strips heading indentation from fence bodies; this path only
-    // escapes raw text, so it serves fences whose body the parser kept verbatim.
     if (token.content !== content) return null
-    const info = token.info ?? ''
-    // markdown-it unescapes the info string; only a literal one keeps the tag predictable.
-    if (info.includes('\\') || info.includes('&')) return null
-    const infoText = info.trim()
-    const langName = infoText === '' ? '' : (infoText.split(/(\s+)/u)[0] ?? '')
-    const openingHtml = langName === ''
-      ? '<pre><code>'
-      : `<pre><code class="${LANG_PREFIX}${escapeHtml(langName)}">`
     // Nothing after an open fence can reshape the blocks before it.
-    this.frozen.push(...tail.slice(0, -1).map(renderBlock))
+    this.frozen.push(...tail.slice(0, -1).map(block => renderBlock(block, env)))
     if (last.start >= 0) this.tailStart = last.start
     const state: OpenFenceState = {
       marker,
       markerLength: markup.length,
       contentStart,
-      openingHtml,
+      lang: fenceLang(token.info ?? ''),
+      labels: fenceLabels(env),
       blockKey: last.key,
-      escaped: '',
-      committedLength: 0,
     }
     const frame = this.extendFence(state, content)
     this.openFence = state
@@ -309,27 +288,22 @@ export class IncrementalMarkdownRenderer {
     const state = this.openFence
     if (state === null) return null
     const content = text.slice(state.contentStart)
-    // A CRLF body no longer matches the escaped prefix this state retains.
+    // A CRLF body no longer matches what the settled renderer would receive.
     if (content.includes('\r')) return null
     if (containsClosingFence(content, state.marker, state.markerLength)) return null
     return this.extendFence(state, content)
   }
 
   /**
-   * Escape only the fence lines that completed since the previous frame.
-   * @param state - the retained fence state; its committed fields advance.
+   * Rebuild the open fence through the shared fence builder.
+   * @param state - the retained fence state.
    * @param content - the fence body accumulated so far.
    * @returns the frame with the whole document's blocks.
    */
   private extendFence(state: OpenFenceState, content: string): IncrementalFrame {
-    const lastBreak = content.lastIndexOf('\n')
-    const committed = lastBreak < 0 ? '' : content.slice(0, lastBreak + 1)
-    if (committed.length > state.committedLength) {
-      state.escaped += escapeHtml(committed.slice(state.committedLength))
-      state.committedLength = committed.length
+    return {
+      blocks: [...this.frozen, { key: state.blockKey, html: renderFenceHtml(content, state.lang, state.labels) }],
+      generation: this.generation,
     }
-    const pending = content.slice(state.committedLength)
-    const html = `${state.openingHtml}${state.escaped}${escapeHtml(pending)}</code></pre>\n`
-    return { blocks: [...this.frozen, { key: state.blockKey, html }], generation: this.generation }
   }
 }

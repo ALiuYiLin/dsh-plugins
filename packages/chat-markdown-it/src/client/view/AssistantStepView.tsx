@@ -2,6 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
 import type { AssistantBlock, AssistantStepProps, ImageAttachmentRef, MessageImageLoader } from '../contracts.ts'
 import { selectBlocks, summarizeReasoning } from './blocks.ts'
+import type { MarkdownEnv } from '../render/env.ts'
 import { IncrementalMarkdownRenderer } from '../render/incremental.ts'
 import type { RenderedBlock } from '../render/incremental.ts'
 import { renderMarkdown } from '../render/markdown.ts'
@@ -12,6 +13,8 @@ interface RowCopy {
   readonly stopped: string
   readonly imageLoading: string
   readonly unknownBlock: string
+  readonly codeCopy: string
+  readonly codeCopied: string
 }
 
 /** Copy used when the renderer runs without the bundle's locale seat. */
@@ -20,6 +23,8 @@ const FALLBACK_COPY: RowCopy = {
   stopped: 'Stopped',
   imageLoading: 'Loading image…',
   unknownBlock: 'Unsupported block',
+  codeCopy: 'Copy code',
+  codeCopied: 'Copied',
 }
 
 /**
@@ -42,7 +47,16 @@ export const AssistantStepView = memo(function AssistantStepView({
     stopped: t?.('stopped') ?? FALLBACK_COPY.stopped,
     imageLoading: t?.('imageLoading') ?? FALLBACK_COPY.imageLoading,
     unknownBlock: t?.('unknownBlock') ?? FALLBACK_COPY.unknownBlock,
+    codeCopy: t?.('codeCopy') ?? FALLBACK_COPY.codeCopy,
+    codeCopied: t?.('codeCopied') ?? FALLBACK_COPY.codeCopied,
   }), [t])
+  // Stable per locale revision: the streaming renderer discards its frozen
+  // prefix when this identity changes, so a fresh object per render would
+  // rebuild every block on each chunk.
+  const env = useMemo<MarkdownEnv>(() => ({
+    copyLabel: copy.codeCopy,
+    copiedLabel: copy.codeCopied,
+  }), [copy])
   const running = data.status === 'running'
   const interrupted = data.status === 'interrupted'
   if (reasoning.length === 0 && response.length === 0 && !interrupted) return null
@@ -55,12 +69,12 @@ export const AssistantStepView = memo(function AssistantStepView({
             {running ? '…' : ''}
           </summary>
           <div className="dsh-mdit-think__body">
-            <MarkdownBlock text={block.text} compact streaming={running} />
+            <MarkdownBlock text={block.text} compact streaming={running} env={env} />
           </div>
         </details>
       ))}
       {response.map((block, index) => (
-        <BlockView key={`block-${index}`} block={block} loadImage={loadImage} copy={copy} streaming={running} />
+        <BlockView key={`block-${index}`} block={block} loadImage={loadImage} copy={copy} streaming={running} env={env} />
       ))}
       {interrupted && groupPart !== 'reasoning' && <span className="dsh-mdit-stopped">{copy.stopped}</span>}
     </div>
@@ -72,15 +86,16 @@ export const AssistantStepView = memo(function AssistantStepView({
  * @param props - the block, the image loader, the row copy, and the streaming flag.
  * @returns the block's element, or null for blocks other rows own.
  */
-function BlockView({ block, loadImage, copy, streaming }: {
+function BlockView({ block, loadImage, copy, streaming, env }: {
   block: AssistantBlock
   loadImage?: MessageImageLoader | undefined
   copy: RowCopy
   streaming: boolean
+  env: MarkdownEnv
 }): ReactNode {
   switch (block.kind) {
     case 'text':
-      return <MarkdownBlock text={block.text} streaming={streaming} />
+      return <MarkdownBlock text={block.text} streaming={streaming} env={env} />
     case 'image':
       return <ImageView attachment={block.attachment} loadImage={loadImage} loadingLabel={copy.imageLoading} />
     case 'other':
@@ -101,15 +116,16 @@ function BlockView({ block, loadImage, copy, streaming }: {
  * The HTML comes from markdown-it with raw HTML disabled, so no author markup
  * reaches the DOM. A streaming message renders block by block through the
  * incremental renderer, so a growing reply re-parses only its tail and React
- * reuses every frozen block element. Ordinary HTTP(S) clicks open a new tab
- * instead of navigating the application away.
- * @param props - Markdown source, the compact variant flag, and whether the source still grows.
+ * reuses every frozen block element. The click handler opens HTTP(S) links
+ * beside the application and copies a code block from its copy button.
+ * @param props - Markdown source, compact variant flag, streaming flag, and render context.
  * @returns the rendered document.
  */
-function MarkdownBlock({ text, compact = false, streaming }: {
+function MarkdownBlock({ text, compact = false, streaming, env }: {
   text: string
   compact?: boolean | undefined
   streaming: boolean
+  env: MarkdownEnv
 }): ReactNode {
   const rendererRef = useRef<IncrementalMarkdownRenderer | null>(null)
   const blocks = useMemo<readonly RenderedBlock[]>(() => {
@@ -117,14 +133,30 @@ function MarkdownBlock({ text, compact = false, streaming }: {
     // approximations could not resolve, such as reference definitions.
     if (!streaming) {
       rendererRef.current = null
-      return [{ key: 0, html: renderMarkdown(text) }]
+      return [{ key: 0, html: renderMarkdown(text, env) }]
     }
     rendererRef.current ??= new IncrementalMarkdownRenderer()
-    return rendererRef.current.render(text).blocks
-  }, [text, streaming])
-  const onLinkClick = useCallback((event: MouseEvent<HTMLDivElement>) => {
+    return rendererRef.current.render(text, env).blocks
+  }, [text, streaming, env])
+  const onClick = useCallback((event: MouseEvent<HTMLDivElement>) => {
     const target = event.target
     if (!(target instanceof Element)) return
+    const button = target.closest('[data-dsh-mdit-copy]')
+    if (button instanceof HTMLElement) {
+      event.preventDefault()
+      const code = button.parentElement?.querySelector('pre code')?.textContent ?? ''
+      if (code === '') return
+      void navigator.clipboard.writeText(code).then(
+        () => {
+          button.classList.add('copied')
+          window.setTimeout(() => { button.classList.remove('copied') }, 1200)
+        },
+        () => {
+          // A denied clipboard write leaves the button unchanged.
+        },
+      )
+      return
+    }
     const anchor = target.closest('a[href]')
     if (!(anchor instanceof HTMLAnchorElement)) return
     // Never let a link navigate the application away: a relative destination
@@ -138,7 +170,7 @@ function MarkdownBlock({ text, compact = false, streaming }: {
   return (
     <div
       className={compact ? 'dsh-mdit-prose dsh-mdit-prose--compact' : 'dsh-mdit-prose'}
-      onClick={onLinkClick}
+      onClick={onClick}
     >
       {blocks.map(block => (
         <div

@@ -1,23 +1,44 @@
-/** The markdown-it instance every assistant block renders through. */
-import MarkdownIt from 'markdown-it'
-
 /**
- * One parser for the whole bundle. Raw HTML stays escaped, so an assistant
- * reply cannot inject markup; markdown-it's default link validation also
- * drops `javascript:`, `vbscript:`, and `data:` destinations.
+ * The shared markdown-it pipeline.
+ *
+ * GFM from markdown-it itself (tables, strikethrough, linkified destinations),
+ * CJK-friendly emphasis, task lists, footnotes, table keyboard access,
+ * external-link tagging, and fenced code rendered through the single fence
+ * builder with Shiki highlighting.
  */
-export const markdown = new MarkdownIt({
-  html: false,
-  linkify: true,
-  breaks: false,
-  typographer: false,
-})
+import MarkdownIt from 'markdown-it'
+import { footnote } from '@mdit/plugin-footnote'
+import { tasklist } from '@mdit/plugin-tasklist'
+import cjkFriendly from 'markdown-it-cjk-friendly'
+import type { MarkdownEnv } from './env.ts'
+import { applyFenceRenderer } from './plugins/fence.ts'
+import { applyExternalLinks } from './plugins/link.ts'
+import { applyTableTabindex } from './plugins/table.ts'
 
 /**
- * Render untrusted assistant Markdown to HTML.
- * @param source - Markdown text recorded in the Session log.
+ * Build the pipeline shared by the settled render and the streaming renderer.
+ * @returns the configured instance.
+ */
+function createMarkdown(): MarkdownIt {
+  const md = new MarkdownIt({ html: false, linkify: true, breaks: false, typographer: false })
+  md.use(cjkFriendly)
+  md.use(tasklist, { disabled: true, label: false })
+  md.use(footnote)
+  applyTableTabindex(md)
+  applyExternalLinks(md)
+  applyFenceRenderer(md)
+  return md
+}
+
+/** The one parser for the whole bundle. */
+export const markdown = createMarkdown()
+
+/**
+ * Render a complete Markdown document.
+ * @param source - Markdown source recorded in the Session log.
+ * @param env - render context, such as the localized code-block chrome.
  * @returns the HTML of one Markdown document.
  */
-export function renderMarkdown(source: string): string {
-  return markdown.render(source)
+export function renderMarkdown(source: string, env: MarkdownEnv = {}): string {
+  return markdown.render(source, { ...env })
 }
