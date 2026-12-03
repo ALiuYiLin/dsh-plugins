@@ -154,22 +154,33 @@ body.mermaid-fullscreen-open {
 
 .mermaid-fullscreen__close {
   position: absolute;
-  top: 8px;
+  top: 12px;
   right: 12px;
-  width: 34px;
-  height: 34px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--vp-c-text-2);
-  font-size: 24px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 999px;
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-1);
+  font-size: 22px;
+  font-weight: 600;
   line-height: 1;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
   cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
 }
 
-.mermaid-fullscreen__close:hover {
-  color: var(--vp-c-text-1);
-  background: var(--vp-c-bg-alt);
+.mermaid-fullscreen__close:hover,
+.mermaid-fullscreen__close:focus-visible {
+  border-color: var(--vp-c-brand-1);
+  background: var(--vp-c-brand-1);
+  color: var(--vp-c-bg);
+  transform: scale(1.05);
 }
 
 /* Lazy-loading state before Mermaid's SVG arrives. */
@@ -196,4 +207,5 @@ body.mermaid-fullscreen-open {
 @keyframes mermaid-diagram-spin {
   to { transform: rotate(360deg); }
 }
+
 
