@@ -1,16 +1,17 @@
 /**
  * Open one file with the operating system's default application.
  *
- * In the desktop app the Host runs inside Electron, so `shell.openPath` is the
- * reliable path: it uses the same association handler as a double-click and
- * reports an error string for an unassociated file type. In a plain `dsh web`
- * host the platform opener is the fallback: `cmd /c start` on Windows, `open`
- * on macOS, and `xdg-open` elsewhere. The child is detached and unref'd: the
- * response only reports that the opener started.
+ * On Windows the opener hands Explorer a file URI, exactly like a double-click:
+ * Explorer owns the shell association, accepts a target with commas and equals
+ * signs escaped, and exits 1 after delegating to the desktop process. macOS and
+ * Linux use their shell openers. Outside a desktop host the request fails with
+ * the platform error, which the demo card shows inline.
  */
 import { spawn } from 'node:child_process'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
-/** The Electron shell surface used here. */
+/** The desktop shell surface used when the Host runs inside Electron. */
 interface ElectronShell {
   openPath(path: string): Promise<string>
 }
@@ -34,21 +35,47 @@ async function electronShell(): Promise<ElectronShell | undefined> {
   }
 }
 
-/** One spawn invocation for the platform default opener. */
-function openerInvocation(entry: string): { command: string; args: string[] } {
-  if (process.platform === 'win32') {
-    // `start` runs the shell's association handler, which shows the system
-    // "choose an app" dialog when the file type has no association.
-    return { command: 'cmd.exe', args: ['/d', '/s', '/c', `start "" "${entry}"`] }
-  }
-  if (process.platform === 'darwin') return { command: 'open', args: [entry] }
-  return { command: 'xdg-open', args: [entry] }
+/**
+ * Encode one Windows path as the target Explorer can receive intact.
+ *
+ * Explorer splits its own command line at commas and equals signs, so both are
+ * escaped; percent-encoded non-ASCII is decoded back because Explorer rejects
+ * it in a file URI.
+ * @param windowsPath - absolute Windows path.
+ * @returns the target for an open.
+ */
+function explorerTarget(windowsPath: string): string {
+  const href = pathToFileURL(windowsPath, { windows: true }).href
+  return href
+    .replace(/(?:%[89A-F][0-9A-F])+/giu, escaped => decodeURIComponent(escaped))
+    .replaceAll(',', '%2C')
+    .replaceAll('=', '%3D')
+}
+
+/**
+ * Hand one file to Explorer's association handler.
+ * @param entry - absolute Windows path.
+ * @returns a promise settling after Explorer delegated the request.
+ */
+async function openWindowsPath(entry: string): Promise<void> {
+  // The Host may run with a sanitized PATH, so the shell executable is resolved
+  // from the Windows directory rather than relying on a PATH lookup.
+  const explorer = join(process.env.SystemRoot ?? process.env.windir ?? 'C:\\Windows', 'explorer.exe')
+  await new Promise<void>((resolve, reject) => {
+    const child = spawn(explorer, [explorerTarget(entry)], { stdio: 'ignore', windowsHide: true })
+    child.once('error', reject)
+    // Explorer exits 1 after delegating to the running desktop process.
+    child.once('close', code => {
+      if (code === 0 || code === 1) resolve()
+      else reject(new Error(`explorer.exe exited with code ${String(code)}`))
+    })
+  })
 }
 
 /**
  * Start the default application for one file.
  * @param entry - absolute path to an existing file.
- * @returns a promise settling when the opener started, or with its error.
+ * @returns a promise settling when the opener accepted the path, or with its error.
  */
 export async function openWithDefaultApp(entry: string): Promise<void> {
   const shell = await electronShell()
@@ -57,9 +84,13 @@ export async function openWithDefaultApp(entry: string): Promise<void> {
     if (failure !== '') throw new Error(failure)
     return
   }
+  if (process.platform === 'win32') {
+    await openWindowsPath(entry)
+    return
+  }
+  const command = process.platform === 'darwin' ? 'open' : 'xdg-open'
   await new Promise<void>((resolve, reject) => {
-    const { command, args } = openerInvocation(entry)
-    const child = spawn(command, args, { detached: true, stdio: 'ignore', windowsHide: true })
+    const child = spawn(command, [entry], { detached: true, stdio: 'ignore' })
     child.once('error', reject)
     child.once('spawn', () => {
       child.unref()

@@ -105,13 +105,13 @@ export function createDemoCheckTool(root: string): DemoCheckTool {
     name: 'demo_check',
     description: 'Prepare or compile a demo component for the conversation. Without `path`, create the '
       + 'per-request demo directory and return it plus the workspace package.json location. With `path`, '
-      + 'compile that entry (relative to the request directory) and return esbuild diagnostics. Write demo '
-      + 'files under the returned directory, add npm dependencies in the workspace package.json and install '
-      + 'them, then render the entry with `:::demo <path>`.',
+      + 'compile that entry (absolute under the demo root, or relative to the request directory) and return '
+      + 'esbuild diagnostics. Write demo files under the returned directory, add npm dependencies in the '
+      + 'workspace package.json and install them, then render the entry with `:::demo <path>`.',
     parameters: {
       path: {
         type: 'string',
-        description: 'Entry path relative to the request directory (for example `index.tsx`); omit to only prepare the directory.',
+        description: 'Entry path: absolute under the demo root (stable across steps), or relative to the request directory (for example `index.tsx`). Omit to only prepare the directory.',
       },
     },
     output: {
