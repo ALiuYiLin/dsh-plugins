@@ -19,6 +19,8 @@ const { renderToStaticMarkup } = require('react-dom/server')
 const packageDir = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const packageJson = JSON.parse(await readFile(path.join(packageDir, 'package.json'), 'utf8'))
 const bundle = await readFile(path.join(packageDir, 'lib', 'client.js'), 'utf8')
+const mermaidArtifact = await readFile(path.join(packageDir, 'lib', 'mermaid.js'), 'utf8')
+assert.ok(mermaidArtifact.length > 1000, 'the lazily served Mermaid module must ship')
 
 const styleTags = []
 const localeRegistrations = []
@@ -75,7 +77,7 @@ registered.module.apply({
   },
 })
 
-assert.equal(styleTags.length, 11, 'every bundled stylesheet must be installed')
+assert.equal(styleTags.length, 12, 'every bundled stylesheet must be installed')
 for (const tag of styleTags) {
   assert.equal(tag.dataset.plugin, packageJson.name, 'every stylesheet must name its plugin')
   assert.ok(
@@ -160,5 +162,7 @@ assert.match(reasoningOnly, /thinking/u, 'the reasoning occurrence must draw the
 assert.doesNotMatch(reasoningOnly, /reply/u, 'the reasoning occurrence must not draw the reply')
 
 console.log('browser bundle smoke test passed')
+
+
 
 

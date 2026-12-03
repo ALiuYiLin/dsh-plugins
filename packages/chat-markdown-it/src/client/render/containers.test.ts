@@ -72,3 +72,9 @@ test('a demo payload carries its loading label', () => {
   assert.equal(typeof payload.labels.loading, 'string')
   assert.notEqual(payload.labels.loading, '')
 })
+test('a mermaid container renders a diagram island', () => {
+  const html = renderMarkdown(':::mermaid\ngraph TD\n  A --> B\n:::\n')
+  assert.match(html, /data-dsh-island-kind="mermaid"/u)
+  const payload = JSON.parse(islandPayload(html)) as { source: string }
+  assert.match(payload.source, /graph TD/u)
+})

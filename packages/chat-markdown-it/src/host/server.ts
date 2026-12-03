@@ -10,7 +10,8 @@
  */
 import { readFile, stat } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { isAbsolute, relative, resolve } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { compileModule } from './compile.ts'
 import { buildDemo, resolveDemoEntry } from './demo.ts'
 import { openWithDefaultApp } from './open.ts'
@@ -29,6 +30,8 @@ export interface HostWebServer {
 export interface HostRouteOptions {
   /** Open one validated demo entry; defaults to the platform opener. */
   readonly openPath?: (entry: string) => Promise<void>
+  /** Mermaid ES module served to the page; defaults beside the Host bundle. */
+  readonly mermaidScript?: string
 }
 
 /** One compiled module retained for the page. */
@@ -45,6 +48,7 @@ const MODULE_TTL_MS = 10 * 60 * 1000
 const COMPILE_PATH = '/dsh-markdown-it/compile'
 const DEMO_PATH = '/dsh-markdown-it/demo'
 const OPEN_PATH = '/dsh-markdown-it/open'
+const MERMAID_PATH = '/dsh-markdown-it/mermaid.js'
 const MODULE_PREFIX = '/dsh-markdown-it/module'
 
 /**
@@ -93,6 +97,8 @@ export function registerIslandRoutes(
   options: HostRouteOptions = {},
 ): () => void {
   const modules = new Map<string, CompiledModule>()
+  const mermaidScript = options.mermaidScript ?? join(dirname(fileURLToPath(import.meta.url)), 'mermaid.js')
+  let mermaidCode: string | undefined
   let nextId = 0
   const retain = (code: string): string => {
     const id = `${Date.now().toString(36)}-${(nextId += 1).toString(36)}`
@@ -201,6 +207,28 @@ export function registerIslandRoutes(
       }
     },
   })
+  const disposeMermaid = webServer.register({
+    path: MERMAID_PATH,
+    kind: 'exact',
+    auth: 'anonymous',
+    handler: async (req, res) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        sendJson(res, 405, { error: 'method not allowed' })
+        return
+      }
+      try {
+        mermaidCode ??= await readFile(mermaidScript, 'utf8')
+      } catch {
+        sendJson(res, 404, { error: 'mermaid module not found' })
+        return
+      }
+      res.writeHead(200, {
+        'content-type': 'text/javascript; charset=utf-8',
+        'cache-control': 'no-store',
+      })
+      res.end(req.method === 'HEAD' ? undefined : mermaidCode)
+    },
+  })
   const disposeModules = webServer.register({
     path: MODULE_PREFIX,
     kind: 'prefix',
@@ -225,7 +253,9 @@ export function registerIslandRoutes(
     disposeCompile()
     disposeDemo()
     disposeOpen()
+    disposeMermaid()
     disposeModules()
     modules.clear()
   }
 }
+
