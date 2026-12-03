@@ -7,7 +7,7 @@
  */
 import type MarkdownIt from 'markdown-it'
 import type { MarkdownEnv } from '../env.ts'
-import { REACT_ISLAND_KIND, renderIslandMarkup } from '../island-markup.ts'
+import { DEMO_ISLAND_KIND, REACT_ISLAND_KIND, renderIslandMarkup } from '../island-markup.ts'
 
 /** Callout kinds the Client half ships a card for. */
 export const CONTAINER_KINDS = [
@@ -60,6 +60,10 @@ function renderContainer(
 ): string {
   const kind = token.info.toLowerCase()
   if (kind === REACT_ISLAND_KIND) return renderIslandMarkup(REACT_ISLAND_KIND, token.content)
+  if (kind === DEMO_ISLAND_KIND) {
+    const demoPath = token.content.trim()
+    return renderIslandMarkup(DEMO_ISLAND_KIND, JSON.stringify({ path: demoPath, request: env.request }))
+  }
   const authored = (token.meta as { readonly title?: string } | undefined)?.title ?? ''
   const title = authored === '' ? containerTitle(kind, env) : authored
   const inner = md.renderer.render(md.parse(token.content, env), md.options, env)
@@ -118,6 +122,7 @@ export function applyContainers(md: MarkdownIt): void {
     return renderContainer(token, env as MarkdownEnv, md)
   }
 }
+
 
 
 

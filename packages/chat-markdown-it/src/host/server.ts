@@ -1,13 +1,15 @@
 /**
- * Host routes that compile one author component and serve the result to the
- * page.
+ * Host routes that compile author components and demos, and serve the results to
+ * the page.
  *
- * `POST /dsh-markdown-it/compile` takes `{ code }` and answers `{ url }`; the
- * URL serves the compiled ES module. Modules live in process memory only, so a
- * page refresh recompiles from its own message content.
+ * `POST /dsh-markdown-it/compile` takes `{ code }` and answers `{ url }`;
+ * `POST /dsh-markdown-it/demo` takes `{ path, turn?, step? }` and bundles a demo
+ * file; the URL serves the compiled ES module. Modules live in process memory
+ * only, so a page refresh recompiles from its own message content.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { compileModule } from './compile.ts'
+import { buildDemo, resolveDemoEntry } from './demo.ts'
 
 /** The subset of the Host WebServer service these routes use. */
 export interface HostWebServer {
@@ -31,6 +33,7 @@ const MAX_SOURCE_BYTES = 256 * 1024
 const MODULE_TTL_MS = 10 * 60 * 1000
 
 const COMPILE_PATH = '/dsh-markdown-it/compile'
+const DEMO_PATH = '/dsh-markdown-it/demo'
 const MODULE_PREFIX = '/dsh-markdown-it/module'
 
 /**
@@ -67,13 +70,19 @@ function sendJson(res: ServerResponse, status: number, value: unknown): void {
 }
 
 /**
- * Register the compile and module routes.
+ * Register the compile, demo, and module routes.
  * @param webServer - the Host WebServer service.
- * @returns a disposer removing both routes and their retained modules.
+ * @param demoRoot - directory holding demo workspaces and request directories.
+ * @returns a disposer removing the routes and their retained modules.
  */
-export function registerIslandRoutes(webServer: HostWebServer): () => void {
+export function registerIslandRoutes(webServer: HostWebServer, demoRoot: string): () => void {
   const modules = new Map<string, CompiledModule>()
   let nextId = 0
+  const retain = (code: string): string => {
+    const id = `${Date.now().toString(36)}-${(nextId += 1).toString(36)}`
+    modules.set(id, { code, expires: Date.now() + MODULE_TTL_MS })
+    return `${MODULE_PREFIX}/${id}.js`
+  }
   const disposeCompile = webServer.register({
     path: COMPILE_PATH,
     kind: 'exact',
@@ -93,12 +102,40 @@ export function registerIslandRoutes(webServer: HostWebServer): () => void {
           sendJson(res, 422, { error: 'code must be a non-empty string' })
           return
         }
-        const compiled = compileModule(code)
-        const id = `${Date.now().toString(36)}-${(nextId += 1).toString(36)}`
-        modules.set(id, { code: compiled, expires: Date.now() + MODULE_TTL_MS })
-        sendJson(res, 200, { url: `${MODULE_PREFIX}/${id}.js` })
+        sendJson(res, 200, { url: retain(compileModule(code)) })
       } catch (error) {
         sendJson(res, 422, { error: error instanceof Error ? error.message : 'compile failed' })
+      }
+    },
+  })
+  const disposeDemo = webServer.register({
+    path: DEMO_PATH,
+    kind: 'exact',
+    auth: 'anonymous',
+    handler: async (req, res) => {
+      if (req.method !== 'POST') {
+        sendJson(res, 405, { error: 'method not allowed' })
+        return
+      }
+      try {
+        const raw = await readBody(req)
+        const parsed = JSON.parse(raw) as { path?: unknown; turn?: unknown; step?: unknown } | null
+        const demoPath = parsed?.path
+        if (typeof demoPath !== 'string' || demoPath.trim() === '') {
+          sendJson(res, 422, { error: 'path must be a non-empty string' })
+          return
+        }
+        const turn = typeof parsed?.turn === 'number' ? parsed.turn : undefined
+        const step = typeof parsed?.step === 'number' ? parsed.step : undefined
+        const entry = await resolveDemoEntry({ root: demoRoot, path: demoPath, turn, step })
+        const built = await buildDemo(entry)
+        if (!built.ok) {
+          sendJson(res, 422, { error: 'demo build failed', errors: built.errors })
+          return
+        }
+        sendJson(res, 200, { url: retain(built.code) })
+      } catch (error) {
+        sendJson(res, 404, { error: error instanceof Error ? error.message : 'demo lookup failed' })
       }
     },
   })
@@ -124,6 +161,7 @@ export function registerIslandRoutes(webServer: HostWebServer): () => void {
   })
   return () => {
     disposeCompile()
+    disposeDemo()
     disposeModules()
     modules.clear()
   }

@@ -22,6 +22,10 @@ importers:
         version: 6.0.3
 
   packages/chat-markdown-it:
+    dependencies:
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
     devDependencies:
       '@mdit/plugin-footnote':
         specifier: ^1.3.0

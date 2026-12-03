@@ -30,6 +30,9 @@ const host = await build({
   entryPoints: [path.join(packageDir, 'src/index.ts')],
   format: 'esm',
   platform: 'node',
+  // esbuild powers the runtime demo bundler; it resolves its platform binary
+  // from the installed package, so it must not be inlined into the Host bundle.
+  external: ['esbuild'],
   write: false,
 })
 
@@ -69,3 +72,4 @@ await writeFile(path.join(outDir, 'index.js'), hostCode)
 await writeFile(path.join(outDir, 'client.js'), clientBundle)
 
 console.log(`built ${path.relative(packageDir, outDir)}/index.js and lib/client.js`)
+

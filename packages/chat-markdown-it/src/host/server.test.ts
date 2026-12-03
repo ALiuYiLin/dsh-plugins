@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { tmpdir } from 'node:os'
 import { registerIslandRoutes } from './server.ts'
 import type { HostWebServer } from './server.ts'
 
@@ -54,7 +55,7 @@ test('compiles one component and serves the module to the page', async () => {
       return () => {}
     },
   }
-  const dispose = registerIslandRoutes(webServer)
+  const dispose = registerIslandRoutes(webServer, tmpdir())
   try {
     const compileRoute = routes.get('/dsh-markdown-it/compile')
     assert.ok(compileRoute)
@@ -87,7 +88,7 @@ test('rejects a request without a component body', async () => {
       return () => {}
     },
   }
-  const dispose = registerIslandRoutes(webServer)
+  const dispose = registerIslandRoutes(webServer, tmpdir())
   try {
     const compileRoute = routes.get('/dsh-markdown-it/compile')
     assert.ok(compileRoute)
@@ -108,7 +109,7 @@ test('answers 404 for an unknown module', async () => {
       return () => {}
     },
   }
-  const dispose = registerIslandRoutes(webServer)
+  const dispose = registerIslandRoutes(webServer, tmpdir())
   try {
     const moduleRoute = routes.get('/dsh-markdown-it/module')
     assert.ok(moduleRoute)
@@ -120,5 +121,6 @@ test('answers 404 for an unknown module', async () => {
     dispose()
   }
 })
+
 
 

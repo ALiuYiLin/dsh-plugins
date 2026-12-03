@@ -20,7 +20,9 @@ Document styles follow the VitePress default theme, adapted to the application's
 
 `::: tip` — and `info`, `warning`, `danger`, `note`, `important`, `caution`, `details` — renders as a callout card whose body is ordinary Markdown, with a localized title or one written after the name. Any other name renders as a generic card. A fenced block tagged `jsx` uses the same author-module contract.
 
-Author modules execute with the page's privileges. Use them only where the transcript's authors are trusted.
+`:::demo` takes a path instead of source: the component lives under the plugin's demo root (`<plugin dir>/demo/<workspace>/<request>/`), and the Host bundles it with esbuild, so relative imports, workspace npm packages, CSS, and local images resolve at build time. `demo_check` prepares that directory and returns compile diagnostics; render the entry with `:::demo <path>`.
+
+Demo code executes with the page's privileges. Use it only where the transcript's authors are trusted.
 ## What stays the same
 
 Tool rows, user messages, turn actions, feedback controls, history paging, and the composer keep their built-in rendering. Only `assistant-step` rows change.
@@ -38,5 +40,7 @@ Tool rows, user messages, turn actions, feedback controls, history paging, and t
 ## Turn it off
 
 Disable the plugin row or remove the bundle. The built-in renderer is still registered underneath and takes over immediately.
+
+
 
 

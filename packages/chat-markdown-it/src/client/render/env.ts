@@ -6,4 +6,7 @@ export interface MarkdownEnv {
   readonly copiedLabel?: string | undefined
   /** Localized callout titles, keyed by container kind. */
   readonly containerTitles?: Readonly<Record<string, string>> | undefined
+  /** The assistant message request, used to resolve relative demo paths. */
+  readonly request?: { readonly turn: number; readonly step: number } | undefined
 }
+

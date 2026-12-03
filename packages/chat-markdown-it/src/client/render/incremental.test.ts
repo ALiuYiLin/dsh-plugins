@@ -98,3 +98,6 @@ test('every prefix of a jsx fence matches a full render', () => {
 test('every prefix of a document with containers matches a full render', () => {
   expectPrefixesMatchFullRender('前文\n\n::: tip\n提示 **内容**\n:::\n\n::: react\nfunction A() { return <i>a</i> }\nexport default A\n:::\n\n后文\n')
 })
+test('every prefix of a document with a demo container matches a full render', () => {
+  expectPrefixesMatchFullRender('前文\n\n:::demo\nindex.tsx\n:::\n\n后文\n')
+})

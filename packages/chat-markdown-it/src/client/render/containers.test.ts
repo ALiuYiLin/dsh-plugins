@@ -53,4 +53,10 @@ test('a nested callout keeps its inner island', () => {
   const inner = JSON.parse(Buffer.from(nested[1], 'base64').toString('utf8')) as { html: string }
   assert.match(inner.html, /inner/u)
 })
-
+test('a demo container carries its path and request identity', () => {
+  const html = renderMarkdown(':::demo\nindex.tsx\n:::\n', { request: { turn: 2, step: 3 } })
+  assert.match(html, /data-dsh-island-kind="demo"/u)
+  const payload = JSON.parse(islandPayload(html)) as { path: string; request: { turn: number; step: number } }
+  assert.equal(payload.path, 'index.tsx')
+  assert.deepEqual(payload.request, { turn: 2, step: 3 })
+})

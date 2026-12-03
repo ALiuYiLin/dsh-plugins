@@ -9,6 +9,8 @@ import { escapeHtml } from './escape.ts'
 
 /** Islands whose payload is author source compiled by the Host. */
 export const REACT_ISLAND_KIND = 'react'
+/** Islands whose payload is a demo entry path bundled by the Host. */
+export const DEMO_ISLAND_KIND = 'demo'
 
 /**
  * Encode an island payload for the text-only script element that carries it.
@@ -34,3 +36,4 @@ export function renderIslandMarkup(kind: string, source: string): string {
     + '<div class="dsh-mdit-island-body" data-dsh-island-body></div>'
     + '</div>\n'
 }
+
