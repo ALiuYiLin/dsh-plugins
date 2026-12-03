@@ -286,7 +286,7 @@ export function MermaidDiagram({ source, labels }: { readonly source: string; re
                 if (event.target === event.currentTarget) setFullscreen(false)
               }}
             >
-              <div className="mermaid-fullscreen__panel">
+              <div className="mermaid-fullscreen__panel dsh-mdit">
                 <button
                   type="button"
                   className="mermaid-fullscreen__close"
