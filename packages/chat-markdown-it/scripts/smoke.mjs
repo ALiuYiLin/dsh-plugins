@@ -75,9 +75,19 @@ registered.module.apply({
   },
 })
 
-assert.equal(styleTags.length, 1, 'the stylesheet must be installed once')
-assert.equal(styleTags[0].dataset.plugin, packageJson.name, 'the stylesheet must name its plugin')
-assert.match(styleTags[0].textContent, /\.dsh-mdit\b/u, 'the stylesheet must carry the row classes')
+assert.equal(styleTags.length, 9, 'every bundled stylesheet must be installed')
+for (const tag of styleTags) {
+  assert.equal(tag.dataset.plugin, packageJson.name, 'every stylesheet must name its plugin')
+  assert.ok(
+    String(tag.dataset.pluginCss ?? '').startsWith(`${packageJson.name}/`),
+    'every stylesheet must keep its own id',
+  )
+  assert.ok(String(tag.textContent).length > 0, 'every stylesheet must carry content')
+}
+assert.ok(
+  styleTags.some(tag => String(tag.textContent).includes('.dsh-mdit')),
+  'the installed sheets must be scoped to the row root',
+)
 assert.deepEqual(localeRegistrations, [{ namespace: 'chat-markdown-it', locales: ['en', 'zh'] }])
 assert.equal(slotRegistrations.length, 1, 'the renderer must register exactly one Slot cell')
 const [{ options, component }] = slotRegistrations

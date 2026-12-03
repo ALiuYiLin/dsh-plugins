@@ -35,14 +35,27 @@ The replacement is a Slot cell shadow: the bundle registers the `assistant-step`
 | `index.ts` | Cordis browser entry: services, stylesheet, dictionaries, Slot registration |
 | `contracts.ts` | The DeepSeek Harness browser contracts this bundle reads |
 | `locale.ts` | Locale namespace and dictionaries |
-| `view/` | The assistant row: React component, block selection, stylesheet |
+| `view/` | The assistant row: React component, block selection, row stylesheet |
+| `view/styles/` | The VitePress default theme stylesheets, scoped to `.dsh-mdit` |
 | `render/` | markdown-it pipeline, incremental streaming renderer, highlighting, and per-feature renderer rules (`render/plugins/`) |
 
 The host half, `src/index.ts`, is an empty apply that exists only so the Loader can activate the row.
 
 ## Styles
 
-The document rules in `view/styles.css` are ported from VitePress's default theme (`vp-doc.css`, MIT licensed), with `.vp-doc` renamed to `.dsh-mdit`. The `--vp-*` design variables are mapped once onto DeepSeek Harness theme tokens, so the ported rules follow the application's light and dark palettes instead of VitePress's own.
+The theme sheets under `view/styles/` come from VitePress's default theme (MIT licensed) and are scoped to the row root rather than the page:
+
+| Sheet | Adaptation |
+|---|---|
+| `base.css` | Preflight wrapped in `.dsh-mdit`, so the reset reaches the document only |
+| `vars.css` | `:root` becomes `.dsh-mdit`; `.dark` becomes `body[data-ds-dark-theme] .dsh-mdit` |
+| `fonts.css` | Font families only: no Google Fonts import or `@font-face` files ship with the bundle |
+| `icons.css` | Variable declarations follow the document root |
+| `utils.css`, `components/vp-code-group.css` | Wrapped in `.dsh-mdit` |
+| `components/vp-code.css` | Shiki span colors follow the application's dark attribute |
+| `components/vp-doc.css` | `.vp-doc` renamed to `.dsh-mdit` |
+
+`view/styles.css` is the row's own sheet and loads last: it maps the `--vp-*` design variables onto DeepSeek Harness theme tokens, adds the reasoning/image/stopped chrome and the streaming block wrappers, switches the Shiki palette with the application, and keeps the compact variant. `src/client/index.ts` installs one `<style data-plugin-css>` element per sheet in that order and removes all of them when the plugin unloads.
 
 ## Install
 

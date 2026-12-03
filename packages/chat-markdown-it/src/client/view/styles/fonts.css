@@ -1,0 +1,12 @@
+/*
+ * Font families of the document.
+ *
+ * The VitePress theme imports a Google Fonts webfont and ships subset
+ * `@font-face` files. This bundle publishes neither, so the document uses the
+ * application's own font stacks and loads no network font.
+ */
+
+.dsh-mdit {
+  --vp-font-family-base: var(--dsh-font-family-text, -apple-system, blinkmacsystemfont, 'Segoe UI', sans-serif);
+  --vp-font-family-mono: var(--dsh-font-family-code, ui-monospace, sfmono-regular, menlo, monospace);
+}

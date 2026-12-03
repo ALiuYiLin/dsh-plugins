@@ -1,0 +1,16 @@
+body[data-ds-dark-theme] .dsh-mdit .shiki span {
+  color: var(--shiki-dark, inherit);
+  text-decoration: var(--shiki-dark-text-decoration, inherit);
+  font-weight: var(--shiki-dark-font-weight, inherit);
+}
+
+.dsh-mdit .shiki span {
+  color: var(--shiki-light, inherit);
+  text-decoration: var(--shiki-light-text-decoration, inherit);
+  font-weight: var(--shiki-light-font-weight, inherit);
+}
+
+.dsh-mdit .shiki span {
+  unicode-bidi: isolate;
+}
+

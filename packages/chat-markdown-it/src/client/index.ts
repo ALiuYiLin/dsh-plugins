@@ -5,29 +5,67 @@
  * cell at a lower priority, which the Slot registry documents as an intentional
  * presentation replacement. No shipped code is patched or forked, and removing
  * the bundle restores the built-in renderer.
+ *
+ * The document styles are the VitePress default theme's sheets, scoped to the
+ * row root: `base` is the preflight, `vars`/`fonts`/`icons` supply the design
+ * variables, `vp-code*` the fenced-code chrome, `vp-doc` the document rules,
+ * and `styles.css` the row's own variable bridge, chrome, and overrides.
  */
 import type { ClientContext } from './contracts.ts'
 import { AssistantStepView } from './view/AssistantStepView.tsx'
 import { NS, en, zh } from './locale.ts'
-import styles from './view/styles.css'
+import baseSheet from './view/styles/base.css'
+import fontsSheet from './view/styles/fonts.css'
+import iconsSheet from './view/styles/icons.css'
+import rowSheet from './view/styles.css'
+import utilsSheet from './view/styles/utils.css'
+import varsSheet from './view/styles/vars.css'
+import codeGroupSheet from './view/styles/components/vp-code-group.css'
+import codeSheet from './view/styles/components/vp-code.css'
+import docSheet from './view/styles/components/vp-doc.css'
 
 /** Package name; the browser kernel registers the bundle under this id. */
 const PACKAGE_NAME = '@dsh-plugins/chat-markdown-it'
+
+/**
+ * Stylesheet order: theme layers first, the row's own variables and overrides
+ * last, so the document follows the application palette rather than the
+ * VitePress default one.
+ */
+const SHEETS: readonly { readonly name: string; readonly css: string }[] = [
+  { name: 'base', css: baseSheet },
+  { name: 'vars', css: varsSheet },
+  { name: 'fonts', css: fontsSheet },
+  { name: 'icons', css: iconsSheet },
+  { name: 'utils', css: utilsSheet },
+  { name: 'vp-code', css: codeSheet },
+  { name: 'vp-code-group', css: codeGroupSheet },
+  { name: 'vp-doc', css: docSheet },
+  { name: 'row', css: rowSheet },
+]
 
 /** Cordis services this browser half reads. */
 export const inject = ['slots', 'locale']
 
 /**
- * Mount the replacement renderer, its stylesheet, and its dictionaries.
+ * Mount the replacement renderer, its stylesheets, and its dictionaries.
+ * Each sheet becomes one `<style data-plugin-css>` element; the effect removes
+ * all of them when the plugin unloads.
  * @param ctx - Client root context.
  */
 export function apply(ctx: ClientContext): void {
   ctx.effect(() => {
-    const style = document.createElement('style')
-    style.dataset.plugin = PACKAGE_NAME
-    style.textContent = styles
-    document.head.appendChild(style)
-    return () => { style.remove() }
+    const installed = SHEETS.map(({ name, css }) => {
+      const style = document.createElement('style')
+      style.dataset.plugin = PACKAGE_NAME
+      style.dataset.pluginCss = `${PACKAGE_NAME}/${name}`
+      style.textContent = css
+      document.head.appendChild(style)
+      return style
+    })
+    return () => {
+      for (const style of installed) style.remove()
+    }
   })
   ctx.effect(() => ctx.locale.register(NS, { en, zh }))
   ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
