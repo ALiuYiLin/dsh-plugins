@@ -47,9 +47,21 @@ const client = await build({
   write: false,
 })
 
+// Mermaid is served by the Host on the first diagram instead of riding in the
+// renderer bundle. It is a standalone ES module the page dynamic-imports.
+const mermaid = await build({
+  ...shared,
+  entryPoints: [path.join(packageDir, 'src/client/mermaid-entry.ts')],
+  format: 'esm',
+  platform: 'browser',
+  minify: true,
+  write: false,
+})
+
 const hostCode = host.outputFiles[0]?.text
 const clientCode = client.outputFiles[0]?.text
-if (hostCode === undefined || clientCode === undefined) {
+const mermaidCode = mermaid.outputFiles[0]?.text
+if (hostCode === undefined || clientCode === undefined || mermaidCode === undefined) {
   throw new Error('esbuild produced no output files')
 }
 
@@ -70,7 +82,8 @@ const clientBundle = [
 
 await writeFile(path.join(outDir, 'index.js'), hostCode)
 await writeFile(path.join(outDir, 'client.js'), clientBundle)
+await writeFile(path.join(outDir, 'mermaid.js'), mermaidCode)
 
-console.log(`built ${path.relative(packageDir, outDir)}/index.js and lib/client.js`)
+console.log(`built ${path.relative(packageDir, outDir)}/index.js, lib/client.js, and lib/mermaid.js`)
 
 

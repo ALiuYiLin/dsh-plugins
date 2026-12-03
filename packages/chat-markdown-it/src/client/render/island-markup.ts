@@ -11,6 +11,8 @@ import { escapeHtml } from './escape.ts'
 export const REACT_ISLAND_KIND = 'react'
 /** Islands whose payload is a demo entry path bundled by the Host. */
 export const DEMO_ISLAND_KIND = 'demo'
+/** Islands whose payload is Mermaid diagram source rendered by the page. */
+export const MERMAID_ISLAND_KIND = 'mermaid'
 
 /**
  * Encode an island payload for the text-only script element that carries it.
@@ -36,4 +38,5 @@ export function renderIslandMarkup(kind: string, source: string): string {
     + '<div class="dsh-mdit-island-body" data-dsh-island-body></div>'
     + '</div>\n'
 }
+
 

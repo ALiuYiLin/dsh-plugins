@@ -101,3 +101,6 @@ test('every prefix of a document with containers matches a full render', () => {
 test('every prefix of a document with a demo container matches a full render', () => {
   expectPrefixesMatchFullRender('前文\n\n:::demo\nindex.tsx\n:::\n\n后文\n')
 })
+test('every prefix of a mermaid fence matches a full render', () => {
+  expectPrefixesMatchFullRender('前文\n\n```mermaid\ngraph TD\n  A --> B\n```\n\n后文\n')
+})

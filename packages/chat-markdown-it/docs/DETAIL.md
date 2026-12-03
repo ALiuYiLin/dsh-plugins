@@ -14,6 +14,10 @@ Streaming replies render incrementally: finished blocks are frozen as stable ele
 
 Document styles follow the VitePress default theme, adapted to the application's light and dark palettes.
 
+## Mermaid diagrams
+
+A `mermaid` fence or `:::mermaid` container renders a diagram card. Mermaid itself is a separate ES module served by the Host and imported on the first diagram; the card follows the light/dark theme and supports zoom, pan, reset, and fullscreen. A diagram Mermaid cannot parse shows its error inside the card.
+
 ## Live components
 
 `::: react` carries an author module; its default export renders in place once the reply settles. The module may use the common React hooks and JSX without imports, and must end with `export default`.
@@ -40,6 +44,7 @@ Tool rows, user messages, turn actions, feedback controls, history paging, and t
 ## Turn it off
 
 Disable the plugin row or remove the bundle. The built-in renderer is still registered underneath and takes over immediately.
+
 
 
 

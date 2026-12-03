@@ -15,6 +15,9 @@ import * as ReactRuntime from 'react'
 import * as jsxRuntime from 'react/jsx-runtime'
 import { ContainerCard } from './containers.tsx'
 import { DEFAULT_DEMO_LABELS, DemoShell } from './DemoShell.tsx'
+import { MermaidDiagram } from './MermaidDiagram.tsx'
+import type { MermaidLabels } from './MermaidDiagram.tsx'
+import { demoLabel } from '../render/demo-labels.ts'
 import type { DemoLabels } from './DemoShell.tsx'
 
 /** Global the compiled modules read React from. */
@@ -27,6 +30,7 @@ const SOURCE_SELECTOR = 'script[data-dsh-island-source]'
 const MOUNTED_ATTRIBUTE = 'data-dsh-island-mounted'
 const REACT_KIND = 'react'
 const DEMO_KIND = 'demo'
+const MERMAID_KIND = 'mermaid'
 /** Host route that bundles one demo entry. */
 const DEMO_URL = '/dsh-markdown-it/demo'
 
@@ -188,6 +192,39 @@ function showLoading(target: HTMLElement, label: string): void {
   target.replaceChildren(box)
 }
 
+/** One Mermaid island's payload. */
+interface MermaidPayload {
+  readonly source: string
+}
+
+/**
+ * Parse a Mermaid island's payload.
+ * @param source - decoded JSON text.
+ * @returns the diagram source.
+ * @throws when the payload is malformed.
+ */
+function parseMermaidPayload(source: string): MermaidPayload {
+  const value = JSON.parse(source) as { source?: unknown } | null
+  if (value === null || typeof value.source !== 'string') throw new Error('mermaid payload is invalid')
+  return { source: value.source }
+}
+
+/**
+ * Resolve the diagram toolbar labels through the plugin's locale binding.
+ * @returns localized labels.
+ */
+function mermaidLabels(): MermaidLabels {
+  return {
+    reset: demoLabel('mermaid.reset', 'Reset'),
+    fullscreen: demoLabel('mermaid.fullscreen', 'Fullscreen'),
+    hint: demoLabel('mermaid.hint', 'Ctrl/Cmd + wheel to zoom · drag to pan'),
+    fullscreenHint: demoLabel('mermaid.fullscreenHint', 'Ctrl/Cmd + wheel to zoom · drag to pan · Esc to close'),
+    close: demoLabel('mermaid.close', 'Close fullscreen'),
+    fullscreenLabel: demoLabel('mermaid.fullscreenLabel', 'Mermaid diagram fullscreen preview'),
+    loading: demoLabel('mermaid.loading', 'Rendering diagram…'),
+  }
+}
+
 /** Error boundary: a failing component reports itself instead of taking the row down. */
 class IslandBoundary extends Component<{ readonly children: ReactNode }, { readonly error: string | null }> {
   static getDerivedStateFromError(error: unknown): { error: string } {
@@ -250,6 +287,15 @@ export function mountIslands(container: HTMLElement): () => void {
               }),
             ))
             scheduleScan(target)
+          } else if (kind === MERMAID_KIND) {
+            const payload = parseMermaidPayload(decodeSource(encoded))
+            const root = createRoot(target)
+            roots.push(root)
+            root.render(createElement(
+              IslandBoundary,
+              null,
+              createElement(MermaidDiagram, { source: payload.source, labels: mermaidLabels() }),
+            ))
           } else if (kind === REACT_KIND) {
             const url = await compile(decodeSource(encoded))
             const loaded = await dynamicImport(url) as { default?: ComponentType }
@@ -297,6 +343,7 @@ export function mountIslands(container: HTMLElement): () => void {
     for (const root of roots) root.unmount()
   }
 }
+
 
 
 

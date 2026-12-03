@@ -88,3 +88,8 @@ test('a fence can omit its copy button while keeping the wrapper', () => {
   assert.match(html, /class="lang"/u)
   assert.doesNotMatch(html, /data-dsh-mdit-copy/u)
 })
+test('renders a mermaid fence as a diagram island', () => {
+  const html = renderMarkdown('```mermaid\ngraph TD\n  A --> B\n```')
+  assert.match(html, /data-dsh-island-kind="mermaid"/u)
+  assert.doesNotMatch(html, /class="language-mermaid"/u)
+})

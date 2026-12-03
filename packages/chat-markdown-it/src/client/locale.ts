@@ -25,6 +25,13 @@ export const en: Record<string, string> = {
   'container.caution': 'CAUTION',
   'container.details': 'Details',
   'demo.loading': 'Loading demo…',
+  'mermaid.reset': 'Reset',
+  'mermaid.fullscreen': 'Fullscreen',
+  'mermaid.hint': 'Ctrl/Cmd + wheel to zoom · drag to pan',
+  'mermaid.fullscreenHint': 'Ctrl/Cmd + wheel to zoom · drag to pan · Esc to close',
+  'mermaid.close': 'Close fullscreen',
+  'mermaid.fullscreenLabel': 'Mermaid diagram fullscreen preview',
+  'mermaid.loading': 'Rendering diagram…',
   'demo.open': 'Open',
   'demo.openFailed': 'Could not open the file',
   'demo.copy': 'Copy code',
@@ -51,6 +58,13 @@ export const zh: Record<string, string> = {
   'container.caution': '小心',
   'container.details': '详情',
   'demo.loading': '正在加载 demo…',
+  'mermaid.reset': '重置',
+  'mermaid.fullscreen': '全屏',
+  'mermaid.hint': 'Ctrl+滚轮缩放 · 拖动平移',
+  'mermaid.fullscreenHint': 'Ctrl+滚轮缩放 · 拖动平移 · Esc 关闭',
+  'mermaid.close': '关闭全屏',
+  'mermaid.fullscreenLabel': 'Mermaid 图表全屏预览',
+  'mermaid.loading': '正在渲染图表…',
   'demo.open': '打开',
   'demo.openFailed': '无法打开文件',
   'demo.copy': '复制代码',
@@ -59,6 +73,7 @@ export const zh: Record<string, string> = {
   'demo.hideSource': '隐藏源码',
   'demo.collapse': '收起代码',
 }
+
 
 
 

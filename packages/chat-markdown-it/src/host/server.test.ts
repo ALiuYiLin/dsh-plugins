@@ -227,3 +227,28 @@ test('reports an opener failure', async () => {
     dispose()
   }
 })
+test('serves the mermaid module', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-mermaid-'))
+  const script = join(root, 'mermaid.js')
+  await writeFile(script, 'export default { initialize() {}, render() { return Promise.resolve({ svg: "" }) } }')
+  const routes = new Map<string, Parameters<HostWebServer['register']>[0]>()
+  const webServer: HostWebServer = {
+    register(route) {
+      routes.set(route.path, route)
+      return () => {}
+    },
+  }
+  const dispose = registerIslandRoutes(webServer, root, { mermaidScript: script })
+  try {
+    const route = routes.get('/dsh-markdown-it/mermaid.js')
+    assert.ok(route)
+    const request = requestDouble('GET', '', '/dsh-markdown-it/mermaid.js')
+    const response = responseDouble()
+    await route.handler(request, response.response)
+    assert.equal(response.recorded.status, 200)
+    assert.equal(response.recorded.headers['content-type'], 'text/javascript; charset=utf-8')
+    assert.match(response.recorded.body, /initialize/u)
+  } finally {
+    dispose()
+  }
+})
