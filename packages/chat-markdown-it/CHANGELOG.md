@@ -1,5 +1,15 @@
 # dsh-chat-markdown-it
 
+## 0.9.0
+
+### Minor Changes
+
+- 2840473: Render Markmap mindmaps from `:::markmap` containers and `markmap` fences through a lazily served `lib/markmap.js`, with pan, zoom, fold, a toolbar, and light/dark theme support.
+
+### Patch Changes
+
+- 62e82e0: Use Markmap's cards theme for rounded-card nodes, require Ctrl/Cmd + wheel for zoom so a bare wheel scrolls the transcript, and tune each Ctrl/Cmd + wheel notch to about 10% zoom.
+
 ## 0.8.0
 
 ### Minor Changes
