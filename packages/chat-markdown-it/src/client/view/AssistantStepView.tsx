@@ -1,6 +1,6 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { MouseEvent, ReactNode } from 'react'
-import type { AssistantBlock, AssistantStepProps, ImageAttachmentRef, MessageImageLoader } from '../contracts.ts'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import type { AssistantBlock, AssistantStepProps, ImageAttachmentRef, MessageImageLoader, OpenFile } from '../contracts.ts'
 import { selectBlocks, summarizeReasoning } from './blocks.ts'
 import { mountIslands } from './islands.tsx'
 import type { MarkdownEnv } from '../render/env.ts'
@@ -39,7 +39,7 @@ const FALLBACK_COPY: RowCopy = {
  * @returns the assistant row, or null when the node has nothing to draw.
  */
 export const AssistantStepView = memo(function AssistantStepView({
-  node, groupPart, loadImage, t,
+  node, groupPart, loadImage, cwd, openFile, t,
 }: AssistantStepProps): ReactNode {
   const data = node.data
   const { reasoning, response } = useMemo(() => selectBlocks(data.blocks, groupPart), [data.blocks, groupPart])
@@ -68,6 +68,7 @@ export const AssistantStepView = memo(function AssistantStepView({
       details: t?.('container.details') ?? 'Details',
     },
     request: { turn: data.turn, step: data.step },
+    cwd,
     demoLabels: {
       loading: t?.('demo.loading') ?? 'Loading demo…',
       open: t?.('demo.open') ?? 'Open',
@@ -78,7 +79,7 @@ export const AssistantStepView = memo(function AssistantStepView({
       hideSource: t?.('demo.hideSource') ?? 'Hide source',
       collapse: t?.('demo.collapse') ?? 'Collapse code',
     },
-  }), [copy, t, data.turn, data.step])
+  }), [copy, t, cwd, data.turn, data.step])
   const running = data.status === 'running'
   const interrupted = data.status === 'interrupted'
   if (reasoning.length === 0 && response.length === 0 && !interrupted) return null
@@ -91,12 +92,12 @@ export const AssistantStepView = memo(function AssistantStepView({
             {running ? '…' : ''}
           </summary>
           <div className="dsh-mdit-think__body">
-            <MarkdownBlock text={block.text} compact streaming={running} env={env} />
+            <MarkdownBlock text={block.text} compact streaming={running} env={env} openFile={openFile} />
           </div>
         </details>
       ))}
       {response.map((block, index) => (
-        <BlockView key={`block-${index}`} block={block} loadImage={loadImage} copy={copy} streaming={running} env={env} />
+        <BlockView key={`block-${index}`} block={block} loadImage={loadImage} copy={copy} streaming={running} env={env} openFile={openFile} />
       ))}
       {interrupted && groupPart !== 'reasoning' && <span className="dsh-mdit-stopped">{copy.stopped}</span>}
     </div>
@@ -108,16 +109,17 @@ export const AssistantStepView = memo(function AssistantStepView({
  * @param props - the block, the image loader, the row copy, and the streaming flag.
  * @returns the block's element, or null for blocks other rows own.
  */
-function BlockView({ block, loadImage, copy, streaming, env }: {
+function BlockView({ block, loadImage, copy, streaming, env, openFile }: {
   block: AssistantBlock
   loadImage?: MessageImageLoader | undefined
   copy: RowCopy
   streaming: boolean
   env: MarkdownEnv
+  openFile?: OpenFile | undefined
 }): ReactNode {
   switch (block.kind) {
     case 'text':
-      return <MarkdownBlock text={block.text} streaming={streaming} env={env} />
+      return <MarkdownBlock text={block.text} streaming={streaming} env={env} openFile={openFile} />
     case 'image':
       return <ImageView attachment={block.attachment} loadImage={loadImage} loadingLabel={copy.imageLoading} />
     case 'other':
@@ -143,11 +145,12 @@ function BlockView({ block, loadImage, copy, streaming, env }: {
  * @param props - Markdown source, compact variant flag, streaming flag, and render context.
  * @returns the rendered document.
  */
-function MarkdownBlock({ text, compact = false, streaming, env }: {
+function MarkdownBlock({ text, compact = false, streaming, env, openFile }: {
   text: string
   compact?: boolean | undefined
   streaming: boolean
   env: MarkdownEnv
+  openFile?: OpenFile | undefined
 }): ReactNode {
   const rendererRef = useRef<IncrementalMarkdownRenderer | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -170,40 +173,71 @@ function MarkdownBlock({ text, compact = false, streaming, env }: {
     if (container === null) return
     return mountIslands(container)
   }, [blocks, streaming])
-  const onClick = useCallback((event: MouseEvent<HTMLDivElement>) => {
-    const target = event.target
-    if (!(target instanceof Element)) return
-    const button = target.closest('[data-dsh-mdit-copy]')
-    if (button instanceof HTMLElement) {
+  // Delegated through a native capture listener: the blocks are assigned with
+  // dangerouslySetInnerHTML, and a listener on the container is the reliable
+  // path for links and copy buttons inside that unmanaged HTML.
+  useEffect(() => {
+    const container = containerRef.current
+    if (container === null) return
+    const onClick = (event: MouseEvent): void => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      const button = target.closest('[data-dsh-mdit-copy]')
+      if (button instanceof HTMLElement) {
+        event.preventDefault()
+        const code = button.parentElement?.querySelector('pre code')?.textContent ?? ''
+        if (code === '') return
+        void navigator.clipboard.writeText(code).then(
+          () => {
+            button.classList.add('copied')
+            window.setTimeout(() => { button.classList.remove('copied') }, 1200)
+          },
+          () => {
+            // A denied clipboard write leaves the button unchanged.
+          },
+        )
+        return
+      }
+      const anchor = target.closest('a[href]')
+      if (!(anchor instanceof HTMLAnchorElement)) return
+      // Never let a link navigate the application away: a relative destination
+      // has no application route, and an HTTP(S) destination opens beside it.
       event.preventDefault()
-      const code = button.parentElement?.querySelector('pre code')?.textContent ?? ''
-      if (code === '') return
-      void navigator.clipboard.writeText(code).then(
-        () => {
-          button.classList.add('copied')
-          window.setTimeout(() => { button.classList.remove('copied') }, 1200)
-        },
-        () => {
-          // A denied clipboard write leaves the button unchanged.
-        },
-      )
-      return
+      const href = anchor.getAttribute('href')
+      if (href !== null && /^https?:\/\//iu.test(href)) {
+        window.open(href, '_blank', 'noopener,noreferrer')
+      }
     }
-    const anchor = target.closest('a[href]')
-    if (!(anchor instanceof HTMLAnchorElement)) return
-    // Never let a link navigate the application away: a relative destination
-    // has no application route, and an HTTP(S) destination opens beside it.
-    event.preventDefault()
-    const href = anchor.getAttribute('href')
-    if (href !== null && /^https?:\/\//iu.test(href)) {
-      window.open(href, '_blank', 'noopener,noreferrer')
+    container.addEventListener('click', onClick, true)
+    return () => { container.removeEventListener('click', onClick, true) }
+  }, [openFile])
+  // File links are buttons inside the unmanaged HTML; a listener on each one
+  // runs at the target phase even when an ancestor capture listener does not
+  // forward the event.
+  useEffect(() => {
+    const container = containerRef.current
+    if (container === null) return
+    const handlers: { element: HTMLElement; listener: (event: MouseEvent) => void }[] = []
+    for (const element of container.querySelectorAll<HTMLElement>('button[data-dsh-file-link]')) {
+      const listener = (event: MouseEvent): void => {
+        event.preventDefault()
+        event.stopPropagation()
+        const path = decodeURIComponent(element.dataset.dshFileLink ?? '')
+        if (openFile === undefined || path === '') return
+        const line = Number(element.dataset.dshFileLine ?? '')
+        openFile(path, Number.isSafeInteger(line) && line > 0 ? { line } : undefined)
+      }
+      element.addEventListener('click', listener)
+      handlers.push({ element, listener })
     }
-  }, [])
+    return () => {
+      for (const { element, listener } of handlers) element.removeEventListener('click', listener)
+    }
+  }, [blocks, openFile])
   return (
     <div
       ref={containerRef}
       className={compact ? 'dsh-mdit-prose dsh-mdit-prose--compact' : 'dsh-mdit-prose'}
-      onClick={onClick}
     >
       {blocks.map(block => (
         <div
@@ -256,6 +290,8 @@ function formatUnknown(value: unknown, label: string): string {
     return label
   }
 }
+
+
 
 
 

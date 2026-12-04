@@ -28,6 +28,11 @@ import demoBlockSheet from './view/styles/components/demo-block.css'
 import mermaidSheet from './view/styles/components/mermaid.css'
 import codeSheet from './view/styles/components/vp-code.css'
 import docSheet from './view/styles/components/vp-doc.css'
+import katexSourceSheet from 'katex/dist/katex.min.css'
+
+// KaTeX's stylesheet references `fonts/...` relative to itself; the page loads
+// the fonts from the Host route, so every source becomes an absolute path.
+const katexSheet = katexSourceSheet.replaceAll('url(fonts/', 'url(/dsh-markdown-it/katex/fonts/')
 
 /** Package name; the browser kernel registers the bundle under this id. */
 const PACKAGE_NAME = 'dsh-chat-markdown-it'
@@ -48,6 +53,7 @@ const SHEETS: readonly { readonly name: string; readonly css: string }[] = [
   { name: 'custom-block', css: customBlockSheet },
   { name: 'demo-block', css: demoBlockSheet },
   { name: 'mermaid', css: mermaidSheet },
+  { name: 'katex', css: katexSheet },
   { name: 'vp-doc', css: docSheet },
   { name: 'row', css: rowSheet },
 ]
@@ -87,6 +93,7 @@ export function apply(ctx: ClientContext): void {
     locale: NS,
   }, AssistantStepView))
 }
+
 
 
 

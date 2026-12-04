@@ -86,7 +86,6 @@
   justify-content: center;
   width: 100%;
   transform-origin: center;
-  will-change: transform;
 }
 
 .mermaid-diagram__zoom svg {
@@ -123,8 +122,7 @@ body.mermaid-fullscreen-open {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
+  background: rgba(0, 0, 0, 0.6);
 }
 
 .mermaid-fullscreen__panel {

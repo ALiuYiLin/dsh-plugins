@@ -114,6 +114,9 @@ export function MermaidDiagram({ source, labels }: { readonly source: string; re
           securityLevel: 'strict',
           theme,
           fontFamily: 'inherit',
+          // SVG text labels stay vector-sharp when the chat column scales the
+          // diagram down; HTML labels are rasterized as a foreignObject.
+          flowchart: { htmlLabels: false },
         })
         const rendered = await mermaid.render(`mermaid-chat-${renderCounter++}`, source)
         if (cancelled) return
@@ -229,7 +232,11 @@ export function MermaidDiagram({ source, labels }: { readonly source: string; re
         ? (
             <div
               className="mermaid-diagram__zoom"
-              style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})` }}
+              // No transform at rest: a persistent transform layer makes the
+              // browser rasterize the SVG once and scale that raster.
+              style={scale === 1 && offset.x === 0 && offset.y === 0
+                ? undefined
+                : { transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})` }}
               dangerouslySetInnerHTML={{ __html: svg }}
             />
           )

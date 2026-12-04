@@ -32,6 +32,8 @@ export interface HostRouteOptions {
   readonly openPath?: (entry: string) => Promise<void>
   /** Mermaid ES module served to the page; defaults beside the Host bundle. */
   readonly mermaidScript?: string
+  /** KaTeX font directory served to the page; defaults beside the Host bundle. */
+  readonly katexFonts?: string
 }
 
 /** One compiled module retained for the page. */
@@ -49,6 +51,7 @@ const COMPILE_PATH = '/dsh-markdown-it/compile'
 const DEMO_PATH = '/dsh-markdown-it/demo'
 const OPEN_PATH = '/dsh-markdown-it/open'
 const MERMAID_PATH = '/dsh-markdown-it/mermaid.js'
+const KATEX_FONTS_PREFIX = '/dsh-markdown-it/katex/fonts'
 const MODULE_PREFIX = '/dsh-markdown-it/module'
 
 /**
@@ -98,6 +101,7 @@ export function registerIslandRoutes(
 ): () => void {
   const modules = new Map<string, CompiledModule>()
   const mermaidScript = options.mermaidScript ?? join(dirname(fileURLToPath(import.meta.url)), 'mermaid.js')
+  const katexFonts = options.katexFonts ?? join(dirname(fileURLToPath(import.meta.url)), 'assets', 'katex', 'fonts')
   let mermaidCode: string | undefined
   let nextId = 0
   const retain = (code: string): string => {
@@ -229,6 +233,45 @@ export function registerIslandRoutes(
       res.end(req.method === 'HEAD' ? undefined : mermaidCode)
     },
   })
+  const disposeKatex = webServer.register({
+    path: KATEX_FONTS_PREFIX,
+    kind: 'prefix',
+    auth: 'anonymous',
+    handler: async (req, res) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        sendJson(res, 405, { error: 'method not allowed' })
+        return
+      }
+      const pathname = (req.url ?? '').split('?')[0] ?? ''
+      let name: string
+      try {
+        name = decodeURIComponent(pathname.slice(KATEX_FONTS_PREFIX.length + 1))
+      } catch {
+        sendJson(res, 400, { error: 'invalid font name' })
+        return
+      }
+      // Only a flat font filename may reach the directory; no subpaths, no
+      // other extensions.
+      if (!/^[A-Za-z0-9_.-]+\.(?:woff2|woff|ttf)$/u.test(name)) {
+        sendJson(res, 404, { error: 'font not found' })
+        return
+      }
+      try {
+        const data = await readFile(join(katexFonts, name))
+        const contentType = name.endsWith('.woff2')
+          ? 'font/woff2'
+          : name.endsWith('.woff') ? 'font/woff' : 'font/ttf'
+        res.writeHead(200, {
+          'content-type': contentType,
+          'cache-control': 'public, max-age=86400',
+        })
+        res.end(req.method === 'HEAD' ? undefined : data)
+      } catch {
+        // A stale stylesheet can name a font this build no longer ships.
+        sendJson(res, 404, { error: 'font not found' })
+      }
+    },
+  })
   const disposeModules = webServer.register({
     path: MODULE_PREFIX,
     kind: 'prefix',
@@ -254,6 +297,7 @@ export function registerIslandRoutes(
     disposeDemo()
     disposeOpen()
     disposeMermaid()
+    disposeKatex()
     disposeModules()
     modules.clear()
   }

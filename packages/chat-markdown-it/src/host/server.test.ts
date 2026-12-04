@@ -252,3 +252,34 @@ test('serves the mermaid module', async () => {
     dispose()
   }
 })
+test('serves katex fonts', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-katex-'))
+  const fonts = join(root, 'fonts')
+  await mkdir(fonts, { recursive: true })
+  await writeFile(join(fonts, 'KaTeX_Main-Regular.woff2'), 'wOF2test')
+  const routes = new Map<string, Parameters<HostWebServer['register']>[0]>()
+  const webServer: HostWebServer = {
+    register(route) {
+      routes.set(route.path, route)
+      return () => {}
+    },
+  }
+  const dispose = registerIslandRoutes(webServer, root, { katexFonts: fonts })
+  try {
+    const route = routes.get('/dsh-markdown-it/katex/fonts')
+    assert.ok(route)
+    const request = requestDouble('GET', '', '/dsh-markdown-it/katex/fonts/KaTeX_Main-Regular.woff2')
+    const response = responseDouble()
+    await route.handler(request, response.response)
+    assert.equal(response.recorded.status, 200)
+    assert.equal(response.recorded.headers['content-type'], 'font/woff2')
+    assert.equal(response.recorded.body, 'wOF2test')
+
+    const traversal = requestDouble('GET', '', '/dsh-markdown-it/katex/fonts/..%2Fsecret.woff2')
+    const refused = responseDouble()
+    await route.handler(traversal, refused.response)
+    assert.equal(refused.recorded.status, 404)
+  } finally {
+    dispose()
+  }
+})

@@ -8,7 +8,7 @@
  */
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -21,12 +21,15 @@ const packageJson = JSON.parse(await readFile(path.join(packageDir, 'package.jso
 const bundle = await readFile(path.join(packageDir, 'lib', 'client.js'), 'utf8')
 const mermaidArtifact = await readFile(path.join(packageDir, 'lib', 'mermaid.js'), 'utf8')
 assert.ok(mermaidArtifact.length > 1000, 'the lazily served Mermaid module must ship')
+const katexFonts = await readdir(path.join(packageDir, 'lib', 'assets', 'katex', 'fonts'))
+assert.ok(katexFonts.some(name => name.endsWith('.woff2')), 'KaTeX fonts must ship')
 
 const styleTags = []
 const localeRegistrations = []
 const slotRegistrations = []
 
 globalThis.document = {
+  compatMode: 'CSS1Compat',
   createElement: () => ({ dataset: {}, textContent: '', remove() {} }),
   head: { appendChild: (tag) => { styleTags.push(tag) } },
 }
@@ -77,7 +80,7 @@ registered.module.apply({
   },
 })
 
-assert.equal(styleTags.length, 12, 'every bundled stylesheet must be installed')
+assert.equal(styleTags.length, 13, 'every bundled stylesheet must be installed')
 for (const tag of styleTags) {
   assert.equal(tag.dataset.plugin, packageJson.name, 'every stylesheet must name its plugin')
   assert.ok(
@@ -162,6 +165,8 @@ assert.match(reasoningOnly, /thinking/u, 'the reasoning occurrence must draw the
 assert.doesNotMatch(reasoningOnly, /reply/u, 'the reasoning occurrence must not draw the reply')
 
 console.log('browser bundle smoke test passed')
+
+
 
 
 

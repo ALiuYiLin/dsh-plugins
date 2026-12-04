@@ -14,6 +14,14 @@ Streaming replies render incrementally: finished blocks are frozen as stable ele
 
 Document styles follow the VitePress default theme, adapted to the application's light and dark palettes.
 
+## Local files and images
+
+Local Markdown links become file links with an optional line, opened through Chat's openFile; local image destinations resolve through the authenticated pi/file route, with relative paths resolved against the workspace root.
+
+## Math
+
+Inline `$...$`, display `$$...$$`, and `math` fences render with KaTeX synchronously; fonts come from the Host's `lib/assets/katex/fonts`, invalid formulas show error text, and assistive MathML stays in the HTML.
+
 ## Mermaid diagrams
 
 A `mermaid` fence or `:::mermaid` container renders a diagram card. Mermaid itself is a separate ES module served by the Host and imported on the first diagram; the card follows the light/dark theme and supports zoom, pan, reset, and fullscreen. A diagram Mermaid cannot parse shows its error inside the card.
@@ -44,6 +52,8 @@ Tool rows, user messages, turn actions, feedback controls, history paging, and t
 ## Turn it off
 
 Disable the plugin row or remove the bundle. The built-in renderer is still registered underneath and takes over immediately.
+
+
 
 
 
