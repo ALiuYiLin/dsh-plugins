@@ -23,6 +23,8 @@ const mermaidArtifact = await readFile(path.join(packageDir, 'lib', 'mermaid.js'
 assert.ok(mermaidArtifact.length > 1000, 'the lazily served Mermaid module must ship')
 const katexFonts = await readdir(path.join(packageDir, 'lib', 'assets', 'katex', 'fonts'))
 assert.ok(katexFonts.some(name => name.endsWith('.woff2')), 'KaTeX fonts must ship')
+const markmapArtifact = await readFile(path.join(packageDir, 'lib', 'markmap.js'), 'utf8')
+assert.ok(markmapArtifact.includes('renderMarkmap'), 'the lazily served Markmap module must ship')
 
 const styleTags = []
 const localeRegistrations = []
@@ -80,7 +82,7 @@ registered.module.apply({
   },
 })
 
-assert.equal(styleTags.length, 13, 'every bundled stylesheet must be installed')
+assert.equal(styleTags.length, 14, 'every bundled stylesheet must be installed')
 for (const tag of styleTags) {
   assert.equal(tag.dataset.plugin, packageJson.name, 'every stylesheet must name its plugin')
   assert.ok(
@@ -165,6 +167,8 @@ assert.match(reasoningOnly, /thinking/u, 'the reasoning occurrence must draw the
 assert.doesNotMatch(reasoningOnly, /reply/u, 'the reasoning occurrence must not draw the reply')
 
 console.log('browser bundle smoke test passed')
+
+
 
 
 

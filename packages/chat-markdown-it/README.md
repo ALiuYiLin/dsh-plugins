@@ -78,6 +78,7 @@ index.tsx
 - The page imports the finished ES module and mounts its default export once the row settles; a streaming row keeps the island empty.
 - The demo card's toolbar opens the entry with the operating system's default application, copies its source, and toggles a highlighted source panel.
 - mermaid fences and :::mermaid containers render diagrams through a lazily served Mermaid module.
+- markmap fences and :::markmap containers render mindmaps through a lazily served Markmap module.
 - Inline/display TeX and math fences render with KaTeX, with fonts served by the Host.
 - Local file links open through Chat's file opener with line suffixes, and local image destinations resolve through the authenticated file route.
 
@@ -122,6 +123,26 @@ graph TD
 - The diagram follows the chat's light/dark theme, renders with `securityLevel: 'strict'`, and supports Ctrl/Cmd + wheel zoom, drag to pan, reset, and a fullscreen view (Esc closes).
 - A diagram Mermaid cannot parse shows its error inside the card; the source stays visible as a fallback while loading.
 
+## Markmap mindmaps
+
+`:::markmap` (or a `markmap` fence) renders an interactive mindmap:
+
+```md
+:::markmap
+# Project
+## Compile
+- Markdown
+- JSX regions
+## Render
+- React component
+- SSR
+:::
+```
+
+- Markmap is not part of the renderer bundle. The Host serves `lib/markmap.js`, the page imports it on the first map, and every later map reuses it.
+- Drag to pan, wheel to zoom, click a node to fold, and use the toolbar for zoom, fit, and expand-all.
+- The map follows the chat's light/dark theme; headings and list items become nodes, paragraphs and code blocks become notes.
+- The container syntax and rendering are ported from `@mdit-react/markmap`.
 ## Source layout
 
 `src/client/` splits by responsibility, and each test sits beside its subject:
@@ -169,6 +190,7 @@ Remove the bundle to restore the built-in renderer.
 ## Contract source
 
 `src/client/contracts.ts` mirrors the DeepSeek Harness browser contracts this bundle reads (`conversation.chat.node` and its `assistant-step` payload) as shipped with dsh 0.2.3-alpha.3. Re-read `@deepseek-ai/dsh-client-ui-chat` and `@deepseek-ai/dsh-client-ui-slots` after a dsh upgrade.
+
 
 
 
