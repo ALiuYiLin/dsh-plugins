@@ -54,11 +54,11 @@ export function renderMarkmap(
     duration: options.duration ?? 300,
     ...(options.foldLevel === undefined ? {} : { foldLevel: options.foldLevel }),
   })
-  // D3's default wheel step zooms too far for a chat-sized map. A smaller
-  // multiplier keeps one Ctrl/Cmd + wheel notch to a few percent.
+  // D3's default wheel step zooms too far for a chat-sized map. Aim for about
+  // 10% per wheel notch: one notch is ~100px, or ~3 lines in line-delta mode.
   map.zoomBehavior.wheelDelta((event: WheelEvent) => {
-    const step = event.deltaMode === 1 ? 0.02 : 0.0006
-    return -event.deltaY * step
+    const notch = event.deltaMode === 1 ? 3 : 100
+    return Math.log2(1.1) * (-event.deltaY / notch)
   })
   let controls: Toolbar | undefined
   if (options.toolbar !== false && toolbarElement !== null) {

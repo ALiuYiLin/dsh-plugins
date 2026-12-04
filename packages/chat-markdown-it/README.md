@@ -140,7 +140,7 @@ graph TD
 ```
 
 - Markmap is not part of the renderer bundle. The Host serves `lib/markmap.js`, the page imports it on the first map, and every later map reuses it.
-- Drag to pan, Ctrl/Cmd + wheel to zoom, click a node to fold, and use the toolbar for zoom, fit, and expand-all. A bare wheel scrolls the transcript instead of zooming the map; each Ctrl/Cmd + wheel step is intentionally gentle.
+- Drag to pan, Ctrl/Cmd + wheel to zoom, click a node to fold, and use the toolbar for zoom, fit, and expand-all. A bare wheel scrolls the transcript instead of zooming the map; each Ctrl/Cmd + wheel notch zooms about 10%.
 - The map follows the chat's light/dark theme and uses Markmap's cards theme (rounded cards); headings and list items become nodes, paragraphs and code blocks become notes.
 - The container syntax and rendering are ported from `@mdit-react/markmap`.
 ## Source layout
@@ -190,6 +190,7 @@ Remove the bundle to restore the built-in renderer.
 ## Contract source
 
 `src/client/contracts.ts` mirrors the DeepSeek Harness browser contracts this bundle reads (`conversation.chat.node` and its `assistant-step` payload) as shipped with dsh 0.2.3-alpha.3. Re-read `@deepseek-ai/dsh-client-ui-chat` and `@deepseek-ai/dsh-client-ui-slots` after a dsh upgrade.
+
 
 
 
