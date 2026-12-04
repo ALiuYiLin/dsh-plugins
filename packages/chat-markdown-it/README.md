@@ -21,13 +21,19 @@ The replacement is a Slot cell shadow: the bundle registers the `assistant-step`
 
 - Tool calls, file reads, diffs, and other tool rows come from their own Chat nodes and render unchanged.
 - User messages, turn actions, feedback controls, and the composer are untouched.
-- File mentions and local-path image resolution from the built-in pipeline are absent.
+- File mentions from the built-in pipeline are absent.
 - Syntax highlighting covers a bounded grammar set (TypeScript, shell, JSON, Python, HTML, CSS, Markdown, YAML, diff); any other language renders as plain escaped code because the bundle ships no split chunks.
 - A streaming fence body is rebuilt on every chunk, highlighting included. Frozen prose blocks still only re-parse their tail.
 - Reference-style links and footnotes resolve document-wide, so a reference whose definition sits above the streaming freeze boundary renders literally until the reply settles and the full render replaces it.
 - A CRLF fence body or an indented fence opening keeps the ordinary tail parse instead of the fence fast path.
 - Author components cannot import modules or take props: the container body is the module itself, and it is compiled separately for every settled row.
 
+## Local files and images
+
+- A Markdown link whose destination is a local file opens through Chat's file opener: `[open](./src/render/markdown.ts#L24)`, `[open](src/a.ts:24-30)`, and Windows paths keep their line suffix (`#L24`, `:24`, `:24:5`). URLs and fragment-only links stay ordinary links.
+- A local image destination such as `![diagram](docs/diagram.png)` resolves through the authenticated `api/file` route, so a workspace image renders instead of a broken relative URL. Absolute and Windows drive paths work too; remote `http(s)`, `data:`, and protocol-relative sources are untouched.
+- Relative image paths resolve against the workspace root (`cwd`). The built-in renderer uses the session's current directory when it differs from the root.
+- A file link is inert when the Chat owner supplies no `openFile`.
 ## Author components and callouts
 
 `::: react` carries an author module and renders its default export in place. The module may use the common React hooks and JSX without imports, and must end with `export default`:
@@ -73,6 +79,7 @@ index.tsx
 - The demo card's toolbar opens the entry with the operating system's default application, copies its source, and toggles a highlighted source panel.
 - mermaid fences and :::mermaid containers render diagrams through a lazily served Mermaid module.
 - Inline/display TeX and math fences render with KaTeX, with fonts served by the Host.
+- Local file links open through Chat's file opener with line suffixes, and local image destinations resolve through the authenticated file route.
 
 Demo code runs with the page's privileges, and a demo may import files and packages from its request directory.
 
@@ -162,6 +169,7 @@ Remove the bundle to restore the built-in renderer.
 ## Contract source
 
 `src/client/contracts.ts` mirrors the DeepSeek Harness browser contracts this bundle reads (`conversation.chat.node` and its `assistant-step` payload) as shipped with dsh 0.2.3-alpha.3. Re-read `@deepseek-ai/dsh-client-ui-chat` and `@deepseek-ai/dsh-client-ui-slots` after a dsh upgrade.
+
 
 
 

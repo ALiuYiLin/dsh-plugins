@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { MouseEvent, ReactNode } from 'react'
-import type { AssistantBlock, AssistantStepProps, ImageAttachmentRef, MessageImageLoader } from '../contracts.ts'
+import type { AssistantBlock, AssistantStepProps, ImageAttachmentRef, MessageImageLoader, OpenFile } from '../contracts.ts'
 import { selectBlocks, summarizeReasoning } from './blocks.ts'
 import { mountIslands } from './islands.tsx'
 import type { MarkdownEnv } from '../render/env.ts'
@@ -39,7 +39,7 @@ const FALLBACK_COPY: RowCopy = {
  * @returns the assistant row, or null when the node has nothing to draw.
  */
 export const AssistantStepView = memo(function AssistantStepView({
-  node, groupPart, loadImage, t,
+  node, groupPart, loadImage, cwd, openFile, t,
 }: AssistantStepProps): ReactNode {
   const data = node.data
   const { reasoning, response } = useMemo(() => selectBlocks(data.blocks, groupPart), [data.blocks, groupPart])
@@ -68,6 +68,7 @@ export const AssistantStepView = memo(function AssistantStepView({
       details: t?.('container.details') ?? 'Details',
     },
     request: { turn: data.turn, step: data.step },
+    cwd,
     demoLabels: {
       loading: t?.('demo.loading') ?? 'Loading demo…',
       open: t?.('demo.open') ?? 'Open',
@@ -78,7 +79,7 @@ export const AssistantStepView = memo(function AssistantStepView({
       hideSource: t?.('demo.hideSource') ?? 'Hide source',
       collapse: t?.('demo.collapse') ?? 'Collapse code',
     },
-  }), [copy, t, data.turn, data.step])
+  }), [copy, t, cwd, data.turn, data.step])
   const running = data.status === 'running'
   const interrupted = data.status === 'interrupted'
   if (reasoning.length === 0 && response.length === 0 && !interrupted) return null
@@ -91,7 +92,7 @@ export const AssistantStepView = memo(function AssistantStepView({
             {running ? '…' : ''}
           </summary>
           <div className="dsh-mdit-think__body">
-            <MarkdownBlock text={block.text} compact streaming={running} env={env} />
+            <MarkdownBlock text={block.text} compact streaming={running} env={env} openFile={openFile} />
           </div>
         </details>
       ))}
@@ -108,16 +109,17 @@ export const AssistantStepView = memo(function AssistantStepView({
  * @param props - the block, the image loader, the row copy, and the streaming flag.
  * @returns the block's element, or null for blocks other rows own.
  */
-function BlockView({ block, loadImage, copy, streaming, env }: {
+function BlockView({ block, loadImage, copy, streaming, env, openFile }: {
   block: AssistantBlock
   loadImage?: MessageImageLoader | undefined
   copy: RowCopy
   streaming: boolean
   env: MarkdownEnv
+  openFile?: OpenFile | undefined
 }): ReactNode {
   switch (block.kind) {
     case 'text':
-      return <MarkdownBlock text={block.text} streaming={streaming} env={env} />
+      return <MarkdownBlock text={block.text} streaming={streaming} env={env} openFile={openFile} />
     case 'image':
       return <ImageView attachment={block.attachment} loadImage={loadImage} loadingLabel={copy.imageLoading} />
     case 'other':
@@ -143,11 +145,12 @@ function BlockView({ block, loadImage, copy, streaming, env }: {
  * @param props - Markdown source, compact variant flag, streaming flag, and render context.
  * @returns the rendered document.
  */
-function MarkdownBlock({ text, compact = false, streaming, env }: {
+function MarkdownBlock({ text, compact = false, streaming, env, openFile }: {
   text: string
   compact?: boolean | undefined
   streaming: boolean
   env: MarkdownEnv
+  openFile?: OpenFile | undefined
 }): ReactNode {
   const rendererRef = useRef<IncrementalMarkdownRenderer | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -189,6 +192,16 @@ function MarkdownBlock({ text, compact = false, streaming, env }: {
       )
       return
     }
+    const fileLink = target.closest('a[data-dsh-file-link]')
+    if (fileLink instanceof HTMLAnchorElement) {
+      event.preventDefault()
+      if (openFile === undefined) return
+      const path = decodeURIComponent(fileLink.dataset.dshFileLink ?? '')
+      if (path === '') return
+      const line = Number(fileLink.dataset.dshFileLine ?? '')
+      openFile(path, Number.isSafeInteger(line) && line > 0 ? { line } : undefined)
+      return
+    }
     const anchor = target.closest('a[href]')
     if (!(anchor instanceof HTMLAnchorElement)) return
     // Never let a link navigate the application away: a relative destination
@@ -198,7 +211,7 @@ function MarkdownBlock({ text, compact = false, streaming, env }: {
     if (href !== null && /^https?:\/\//iu.test(href)) {
       window.open(href, '_blank', 'noopener,noreferrer')
     }
-  }, [])
+  }, [openFile])
   return (
     <div
       ref={containerRef}
@@ -256,6 +269,8 @@ function formatUnknown(value: unknown, label: string): string {
     return label
   }
 }
+
+
 
 
 

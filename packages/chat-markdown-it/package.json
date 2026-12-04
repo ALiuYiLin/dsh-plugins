@@ -48,7 +48,7 @@
     "build": "node scripts/build.mjs && node scripts/smoke.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "smoke": "node scripts/smoke.mjs",
-    "test": "node --test src/host/compile.test.ts src/host/demo.test.ts src/host/server.test.ts src/client/render/containers.test.ts src/client/view/blocks.test.ts src/client/render/incremental.test.ts src/client/render/markdown.test.ts",
+    "test": "node --test src/host/compile.test.ts src/host/demo.test.ts src/host/server.test.ts src/client/render/file-link.test.ts src/client/render/containers.test.ts src/client/render/plugins/image.test.ts src/client/view/blocks.test.ts src/client/render/incremental.test.ts src/client/render/markdown.test.ts",
     "verify": "pnpm run typecheck && pnpm run test && pnpm run build",
     "clean": "node -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\""
   },
@@ -73,3 +73,4 @@
     "sucrase": "^3.35.1"
   }
 }
+

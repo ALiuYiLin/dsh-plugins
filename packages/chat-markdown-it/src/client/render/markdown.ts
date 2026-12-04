@@ -15,6 +15,7 @@ import type { MarkdownEnv } from './env.ts'
 import { applyFenceRenderer } from './plugins/fence.ts'
 import { applyContainers } from './plugins/containers.ts'
 import { applyExternalLinks } from './plugins/link.ts'
+import { applyImages } from './plugins/image.ts'
 import { applyTableTabindex } from './plugins/table.ts'
 
 /**
@@ -29,6 +30,7 @@ function createMarkdown(): MarkdownIt {
   applyContainers(md)
   applyTableTabindex(md)
   applyExternalLinks(md)
+  applyImages(md)
   // The fence renderer must exist before KaTeX installs: the math plugin wraps
   // the current fence rule and only intercepts `math` fences.
   applyFenceRenderer(md)
@@ -56,4 +58,5 @@ export const markdown = createMarkdown()
 export function renderMarkdown(source: string, env: MarkdownEnv = {}): string {
   return markdown.render(source, { ...env })
 }
+
 

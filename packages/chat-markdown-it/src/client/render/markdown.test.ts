@@ -105,3 +105,22 @@ test('renders a math fence as display math', () => {
 test('an invalid formula renders error text instead of throwing', () => {
   assert.match(renderMarkdown('$\\frac{1}$'), /katex-error/u)
 })
+test('tags local file links with their line suffix', () => {
+  const html = renderMarkdown('[open](./src/a.ts#L12)')
+  assert.match(html, /data-dsh-file-link="\.%2Fsrc%2Fa\.ts"/u)
+  assert.match(html, /data-dsh-file-line="12"/u)
+  assert.match(html, /title="\.\/src\/a\.ts"/u)
+})
+
+test('rewrites local image sources through the file route', () => {
+  const previous = Reflect.get(globalThis, 'document')
+  Reflect.set(globalThis, 'document', { baseURI: 'http://app/' })
+  try {
+    const html = renderMarkdown('![a](images/x.png)', { cwd: '/work' })
+    assert.match(html, /src="http:\/\/app\/api\/file\?path=%2Fwork%2Fimages%2Fx\.png"/u)
+    assert.match(html, /data-dsh-local-image/u)
+  } finally {
+    if (previous === undefined) Reflect.deleteProperty(globalThis, 'document')
+    else Reflect.set(globalThis, 'document', previous)
+  }
+})

@@ -49,6 +49,15 @@ export type MessageImageLoader = ((attachment: ImageAttachmentRef) => Promise<st
   readonly peek?: (attachment: ImageAttachmentRef) => string | undefined
 }
 
+/** Where in a file an open should land. */
+export interface OpenFileOptions {
+  /** 1-based line to reveal; absent = the file's beginning. */
+  readonly line?: number
+}
+
+/** Open one local file, optionally at a line. */
+export type OpenFile = (path: string, options?: OpenFileOptions) => void
+
 /** Props the `conversation.chat.node` Slot passes to a registered renderer. */
 export interface AssistantStepProps {
   readonly node: AssistantStepNode
@@ -56,6 +65,10 @@ export interface AssistantStepProps {
   readonly groupPart?: string | undefined
   /** Session-authorized image loader supplied by the Chat view. */
   readonly loadImage?: MessageImageLoader | undefined
+  /** Workspace root, used to resolve relative local image destinations. */
+  readonly cwd?: string | undefined
+  /** Chat's local file opener; receives the authored path and line. */
+  readonly openFile?: OpenFile | undefined
   /** Bound when the registration names this bundle's locale namespace. */
   readonly t?: Translate | undefined
 }
@@ -114,3 +127,4 @@ export interface ClientContext {
    */
   effect(callback: () => (() => void) | void): () => void
 }
+
