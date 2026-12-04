@@ -10,6 +10,7 @@
  * unmounts or the theme changes.
  */
 import { parse } from '@markmap/parse'
+import { classicTheme } from '@markmap/render'
 import { Markmap } from '@markmap/view'
 import { createToolbar } from '@markmap/toolbar'
 import type { Toolbar } from '@markmap/toolbar'
@@ -47,6 +48,9 @@ export function renderMarkmap(
 ): MarkmapHandle {
   const { root } = parse(source)
   const map = Markmap.create(svg, root, {
+    // Classic is Markmap's underlined-label look; the cards theme turns every
+    // node into a rounded box, which is not what chat prose should look like.
+    theme: classicTheme,
     colorScheme: options.theme ?? 'light',
     duration: options.duration ?? 300,
     ...(options.foldLevel === undefined ? {} : { foldLevel: options.foldLevel }),

@@ -71,6 +71,7 @@ export function MarkmapDiagram({ source, labels }: {
 }) {
   const svgRef = useRef<SVGSVGElement>(null)
   const toolbarRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<MapState>('loading')
   const [error, setError] = useState('')
   const [theme, setTheme] = useState<'light' | 'dark'>('light')
@@ -109,9 +110,22 @@ export function MarkmapDiagram({ source, labels }: {
     }
   }, [source, theme])
 
+  useEffect(() => {
+    const stage = stageRef.current
+    if (stage === null) return
+    // Markmap zooms on a bare wheel. Stop those events before they reach its
+    // SVG, so an ordinary scroll still scrolls the transcript; Ctrl/Cmd + wheel
+    // passes through and zooms the map.
+    const onWheel = (event: WheelEvent): void => {
+      if (!event.ctrlKey && !event.metaKey) event.stopPropagation()
+    }
+    stage.addEventListener('wheel', onWheel, true)
+    return () => { stage.removeEventListener('wheel', onWheel, true) }
+  }, [])
+
   return (
     <section className="markmap-diagram" aria-label={labels.ariaLabel} aria-busy={state === 'loading'}>
-      <div className="markmap-diagram__stage">
+      <div className="markmap-diagram__stage" ref={stageRef}>
         <svg ref={svgRef} className="markmap-diagram__svg" role="img" aria-label={labels.ariaLabel} />
         <div className="markmap-diagram__toolbar" ref={toolbarRef} />
         {state === 'loading' ? (
