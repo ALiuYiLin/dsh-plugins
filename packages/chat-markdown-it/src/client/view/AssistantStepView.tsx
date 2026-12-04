@@ -97,7 +97,7 @@ export const AssistantStepView = memo(function AssistantStepView({
         </details>
       ))}
       {response.map((block, index) => (
-        <BlockView key={`block-${index}`} block={block} loadImage={loadImage} copy={copy} streaming={running} env={env} />
+        <BlockView key={`block-${index}`} block={block} loadImage={loadImage} copy={copy} streaming={running} env={env} openFile={openFile} />
       ))}
       {interrupted && groupPart !== 'reasoning' && <span className="dsh-mdit-stopped">{copy.stopped}</span>}
     </div>
@@ -223,11 +223,6 @@ function MarkdownBlock({ text, compact = false, streaming, env, openFile }: {
         event.preventDefault()
         event.stopPropagation()
         const path = decodeURIComponent(element.dataset.dshFileLink ?? '')
-        console.info('[chat-markdown-it] file link', {
-          path,
-          line: element.dataset.dshFileLine,
-          hasOpenFile: openFile !== undefined,
-        })
         if (openFile === undefined || path === '') return
         const line = Number(element.dataset.dshFileLine ?? '')
         openFile(path, Number.isSafeInteger(line) && line > 0 ? { line } : undefined)
