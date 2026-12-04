@@ -22,6 +22,10 @@ Local Markdown links become file links with an optional line, opened through Cha
 
 Inline `$...$`, display `$$...$$`, and `math` fences render with KaTeX synchronously; fonts come from the Host's `lib/assets/katex/fonts`, invalid formulas show error text, and assistive MathML stays in the HTML.
 
+## Markmap mindmaps
+
+:::markmap and markmap fences render a lazily loaded Markmap mindmap (lib/markmap.js), with pan/zoom/fold, toolbar, and light/dark theme support. The container syntax and runtime are ported from @mdit-react/markmap.
+
 ## Mermaid diagrams
 
 A `mermaid` fence or `:::mermaid` container renders a diagram card. Mermaid itself is a separate ES module served by the Host and imported on the first diagram; the card follows the light/dark theme and supports zoom, pan, reset, and fullscreen. A diagram Mermaid cannot parse shows its error inside the card.
@@ -52,6 +56,7 @@ Tool rows, user messages, turn actions, feedback controls, history paging, and t
 ## Turn it off
 
 Disable the plugin row or remove the bundle. The built-in renderer is still registered underneath and takes over immediately.
+
 
 
 

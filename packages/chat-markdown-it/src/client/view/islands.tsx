@@ -15,6 +15,8 @@ import * as ReactRuntime from 'react'
 import * as jsxRuntime from 'react/jsx-runtime'
 import { ContainerCard } from './containers.tsx'
 import { DEFAULT_DEMO_LABELS, DemoShell } from './DemoShell.tsx'
+import { MarkmapDiagram } from './MarkmapDiagram.tsx'
+import type { MarkmapLabels } from './MarkmapDiagram.tsx'
 import { MermaidDiagram } from './MermaidDiagram.tsx'
 import type { MermaidLabels } from './MermaidDiagram.tsx'
 import { demoLabel } from '../render/demo-labels.ts'
@@ -31,6 +33,7 @@ const MOUNTED_ATTRIBUTE = 'data-dsh-island-mounted'
 const REACT_KIND = 'react'
 const DEMO_KIND = 'demo'
 const MERMAID_KIND = 'mermaid'
+const MARKMAP_KIND = 'markmap'
 /** Host route that bundles one demo entry. */
 const DEMO_URL = '/dsh-markdown-it/demo'
 
@@ -210,7 +213,30 @@ function parseMermaidPayload(source: string): MermaidPayload {
 }
 
 /**
+ * Parse a Markmap island's payload.
+ * @param source - decoded JSON text.
+ * @returns the mindmap Markdown source.
+ * @throws when the payload is malformed.
+ */
+function parseMarkmapPayload(source: string): MermaidPayload {
+  const value = JSON.parse(source) as { source?: unknown } | null
+  if (value === null || typeof value.source !== 'string') throw new Error('markmap payload is invalid')
+  return { source: value.source }
+}
+
+/**
  * Resolve the diagram toolbar labels through the plugin's locale binding.
+ * @returns localized labels.
+ */
+function markmapLabels(): MarkmapLabels {
+  return {
+    loading: demoLabel('markmap.loading', 'Rendering mindmap…'),
+    ariaLabel: demoLabel('markmap.ariaLabel', 'Markmap mindmap'),
+  }
+}
+
+/**
+ * Resolve the Mermaid toolbar labels through the plugin's locale binding.
  * @returns localized labels.
  */
 function mermaidLabels(): MermaidLabels {
@@ -296,6 +322,15 @@ export function mountIslands(container: HTMLElement): () => void {
               null,
               createElement(MermaidDiagram, { source: payload.source, labels: mermaidLabels() }),
             ))
+          } else if (kind === MARKMAP_KIND) {
+            const payload = parseMarkmapPayload(decodeSource(encoded))
+            const root = createRoot(target)
+            roots.push(root)
+            root.render(createElement(
+              IslandBoundary,
+              null,
+              createElement(MarkmapDiagram, { source: payload.source, labels: markmapLabels() }),
+            ))
           } else if (kind === REACT_KIND) {
             const url = await compile(decodeSource(encoded))
             const loaded = await dynamicImport(url) as { default?: ComponentType }
@@ -343,6 +378,7 @@ export function mountIslands(container: HTMLElement): () => void {
     for (const root of roots) root.unmount()
   }
 }
+
 
 
 

@@ -124,3 +124,12 @@ test('rewrites local image sources through the file route', () => {
     else Reflect.set(globalThis, 'document', previous)
   }
 })
+test('renders a markmap container as a markmap island', () => {
+  const html = renderMarkdown(':::markmap\n# Root\n- A\n- B\n:::')
+  assert.match(html, /data-dsh-island-kind="markmap"/u)
+})
+
+test('renders a markmap fence as a markmap island', () => {
+  const html = renderMarkdown('```markmap\n# Root\n- A\n```')
+  assert.match(html, /data-dsh-island-kind="markmap"/u)
+})

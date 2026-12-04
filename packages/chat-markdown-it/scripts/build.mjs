@@ -58,10 +58,22 @@ const mermaid = await build({
   write: false,
 })
 
+// Markmap follows the same lazy pattern: one standalone ES module with the
+// parser, d3 view, and toolbar, served on the first mindmap.
+const markmap = await build({
+  ...shared,
+  entryPoints: [path.join(packageDir, 'src/client/markmap-entry.ts')],
+  format: 'esm',
+  platform: 'browser',
+  minify: true,
+  write: false,
+})
+
 const hostCode = host.outputFiles[0]?.text
 const clientCode = client.outputFiles[0]?.text
 const mermaidCode = mermaid.outputFiles[0]?.text
-if (hostCode === undefined || clientCode === undefined || mermaidCode === undefined) {
+const markmapCode = markmap.outputFiles[0]?.text
+if (hostCode === undefined || clientCode === undefined || mermaidCode === undefined || markmapCode === undefined) {
   throw new Error('esbuild produced no output files')
 }
 
@@ -83,13 +95,14 @@ const clientBundle = [
 await writeFile(path.join(outDir, 'index.js'), hostCode)
 await writeFile(path.join(outDir, 'client.js'), clientBundle)
 await writeFile(path.join(outDir, 'mermaid.js'), mermaidCode)
+await writeFile(path.join(outDir, 'markmap.js'), markmapCode)
 
 // KaTeX's stylesheet loads its woff2/woff/ttf faces from the Host font route.
 const fontsTarget = path.join(outDir, 'assets', 'katex', 'fonts')
 await rm(fontsTarget, { recursive: true, force: true })
 await cp(path.join(packageDir, 'node_modules', 'katex', 'dist', 'fonts'), fontsTarget, { recursive: true })
 
-console.log(`built ${path.relative(packageDir, outDir)}/index.js, lib/client.js, lib/mermaid.js, and lib/assets/katex/fonts`)
+console.log(`built ${path.relative(packageDir, outDir)}/index.js, lib/client.js, lib/mermaid.js, lib/markmap.js, and lib/assets/katex/fonts`)
 
 
 

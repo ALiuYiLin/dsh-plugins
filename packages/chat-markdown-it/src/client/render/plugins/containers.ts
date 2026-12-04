@@ -7,7 +7,7 @@
  */
 import type MarkdownIt from 'markdown-it'
 import type { MarkdownEnv } from '../env.ts'
-import { DEMO_ISLAND_KIND, MERMAID_ISLAND_KIND, REACT_ISLAND_KIND, renderIslandMarkup } from '../island-markup.ts'
+import { DEMO_ISLAND_KIND, MARKMAP_ISLAND_KIND, MERMAID_ISLAND_KIND, REACT_ISLAND_KIND, renderIslandMarkup } from '../island-markup.ts'
 import { demoLabel } from '../demo-labels.ts'
 
 /** Callout kinds the Client half ships a card for. */
@@ -63,6 +63,9 @@ function renderContainer(
   if (kind === REACT_ISLAND_KIND) return renderIslandMarkup(REACT_ISLAND_KIND, token.content)
   if (kind === MERMAID_ISLAND_KIND) {
     return renderIslandMarkup(MERMAID_ISLAND_KIND, JSON.stringify({ source: token.content.trim() }))
+  }
+  if (kind === MARKMAP_ISLAND_KIND) {
+    return renderIslandMarkup(MARKMAP_ISLAND_KIND, JSON.stringify({ source: token.content.trim() }))
   }
   if (kind === DEMO_ISLAND_KIND) {
     const demoPath = token.content.trim()
@@ -142,6 +145,7 @@ export function applyContainers(md: MarkdownIt): void {
     return renderContainer(token, env as MarkdownEnv, md)
   }
 }
+
 
 
 

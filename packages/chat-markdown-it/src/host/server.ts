@@ -32,6 +32,8 @@ export interface HostRouteOptions {
   readonly openPath?: (entry: string) => Promise<void>
   /** Mermaid ES module served to the page; defaults beside the Host bundle. */
   readonly mermaidScript?: string
+  /** Markmap ES module served to the page; defaults beside the Host bundle. */
+  readonly markmapScript?: string
   /** KaTeX font directory served to the page; defaults beside the Host bundle. */
   readonly katexFonts?: string
 }
@@ -51,6 +53,7 @@ const COMPILE_PATH = '/dsh-markdown-it/compile'
 const DEMO_PATH = '/dsh-markdown-it/demo'
 const OPEN_PATH = '/dsh-markdown-it/open'
 const MERMAID_PATH = '/dsh-markdown-it/mermaid.js'
+const MARKMAP_PATH = '/dsh-markdown-it/markmap.js'
 const KATEX_FONTS_PREFIX = '/dsh-markdown-it/katex/fonts'
 const MODULE_PREFIX = '/dsh-markdown-it/module'
 
@@ -101,8 +104,10 @@ export function registerIslandRoutes(
 ): () => void {
   const modules = new Map<string, CompiledModule>()
   const mermaidScript = options.mermaidScript ?? join(dirname(fileURLToPath(import.meta.url)), 'mermaid.js')
+  const markmapScript = options.markmapScript ?? join(dirname(fileURLToPath(import.meta.url)), 'markmap.js')
   const katexFonts = options.katexFonts ?? join(dirname(fileURLToPath(import.meta.url)), 'assets', 'katex', 'fonts')
   let mermaidCode: string | undefined
+  let markmapCode: string | undefined
   let nextId = 0
   const retain = (code: string): string => {
     const id = `${Date.now().toString(36)}-${(nextId += 1).toString(36)}`
@@ -233,6 +238,28 @@ export function registerIslandRoutes(
       res.end(req.method === 'HEAD' ? undefined : mermaidCode)
     },
   })
+  const disposeMarkmap = webServer.register({
+    path: MARKMAP_PATH,
+    kind: 'exact',
+    auth: 'anonymous',
+    handler: async (req, res) => {
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        sendJson(res, 405, { error: 'method not allowed' })
+        return
+      }
+      try {
+        markmapCode ??= await readFile(markmapScript, 'utf8')
+      } catch {
+        sendJson(res, 404, { error: 'markmap module not found' })
+        return
+      }
+      res.writeHead(200, {
+        'content-type': 'text/javascript; charset=utf-8',
+        'cache-control': 'no-store',
+      })
+      res.end(req.method === 'HEAD' ? undefined : markmapCode)
+    },
+  })
   const disposeKatex = webServer.register({
     path: KATEX_FONTS_PREFIX,
     kind: 'prefix',
@@ -297,6 +324,7 @@ export function registerIslandRoutes(
     disposeDemo()
     disposeOpen()
     disposeMermaid()
+    disposeMarkmap()
     disposeKatex()
     disposeModules()
     modules.clear()

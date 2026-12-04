@@ -11,7 +11,7 @@
 import type MarkdownIt from 'markdown-it'
 import { escapeHtml } from '../escape.ts'
 import { highlightFence } from '../highlight.ts'
-import { MERMAID_ISLAND_KIND, REACT_ISLAND_KIND, renderIslandMarkup } from '../island-markup.ts'
+import { MARKMAP_ISLAND_KIND, MERMAID_ISLAND_KIND, REACT_ISLAND_KIND, renderIslandMarkup } from '../island-markup.ts'
 import type { MarkdownEnv } from '../env.ts'
 
 /** Localized copy-button chrome. */
@@ -76,6 +76,7 @@ export function renderFenceHtml(code: string, lang: string, labels: FenceLabels,
   // Trailing whitespace differs between the streaming tail and a full parse;
   // the diagram source has no meaningful outer whitespace, so normalize it.
   if (lang === 'mermaid') return renderIslandMarkup(MERMAID_ISLAND_KIND, JSON.stringify({ source: code.trim() }))
+  if (lang === 'markmap') return renderIslandMarkup(MARKMAP_ISLAND_KIND, JSON.stringify({ source: code.trim() }))
   const highlighted = highlightFence(code, lang)
   const body = highlighted ?? `<pre class="shiki-plain"><code>${escapeHtml(code)}</code></pre>`
   const name = lang === '' ? 'text' : lang
@@ -100,6 +101,7 @@ export function applyFenceRenderer(md: MarkdownIt): void {
     return renderFenceHtml(token.content, fenceLang(token.info ?? ''), fenceLabels(env))
   }
 }
+
 
 
 
