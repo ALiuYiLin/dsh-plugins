@@ -24,11 +24,29 @@ export function applyExternalLinks(md: MarkdownIt): void {
         if (token.attrIndex('rel') < 0) token.attrSet('rel', 'noreferrer noopener')
       } else {
         const file = parseFileLink(href)
-        if (file !== undefined) {
+        if (file !== undefined && token !== undefined) {
+          // A button, not an anchor: the row's HTML is unmanaged, and a button
+          // matches Chat's own file link (no navigation, no anchor interception).
+          token.tag = 'button'
+          token.attrSet('type', 'button')
           token.attrSet('data-dsh-file-link', encodeURIComponent(file.path))
           if (file.line !== undefined) token.attrSet('data-dsh-file-line', String(file.line))
           token.attrSet('title', file.path)
-          token.attrJoin('class', 'dsh-mdit-file-link')
+          token.attrSet('class', 'dsh-mdit-file-link')
+          token.attrs = token.attrs?.filter(([name]) => name !== 'href') ?? null
+          // The matching close token renders `</a>` by default; retag it.
+          let depth = 1
+          for (let next = idx + 1; next < tokens.length; next += 1) {
+            const candidate = tokens[next]
+            if (candidate?.type === 'link_open') depth += 1
+            else if (candidate?.type === 'link_close') {
+              depth -= 1
+              if (depth === 0) {
+                candidate.tag = 'button'
+                break
+              }
+            }
+          }
         }
       }
     }

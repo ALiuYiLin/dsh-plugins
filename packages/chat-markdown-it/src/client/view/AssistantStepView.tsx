@@ -198,16 +198,6 @@ function MarkdownBlock({ text, compact = false, streaming, env, openFile }: {
         )
         return
       }
-      const fileLink = target.closest('a[data-dsh-file-link]')
-      if (fileLink instanceof HTMLAnchorElement) {
-        event.preventDefault()
-        if (openFile === undefined) return
-        const path = decodeURIComponent(fileLink.dataset.dshFileLink ?? '')
-        if (path === '') return
-        const line = Number(fileLink.dataset.dshFileLine ?? '')
-        openFile(path, Number.isSafeInteger(line) && line > 0 ? { line } : undefined)
-        return
-      }
       const anchor = target.closest('a[href]')
       if (!(anchor instanceof HTMLAnchorElement)) return
       // Never let a link navigate the application away: a relative destination
@@ -221,6 +211,34 @@ function MarkdownBlock({ text, compact = false, streaming, env, openFile }: {
     container.addEventListener('click', onClick, true)
     return () => { container.removeEventListener('click', onClick, true) }
   }, [openFile])
+  // File links are buttons inside the unmanaged HTML; a listener on each one
+  // runs at the target phase even when an ancestor capture listener does not
+  // forward the event.
+  useEffect(() => {
+    const container = containerRef.current
+    if (container === null) return
+    const handlers: { element: HTMLElement; listener: (event: MouseEvent) => void }[] = []
+    for (const element of container.querySelectorAll<HTMLElement>('button[data-dsh-file-link]')) {
+      const listener = (event: MouseEvent): void => {
+        event.preventDefault()
+        event.stopPropagation()
+        const path = decodeURIComponent(element.dataset.dshFileLink ?? '')
+        console.info('[chat-markdown-it] file link', {
+          path,
+          line: element.dataset.dshFileLine,
+          hasOpenFile: openFile !== undefined,
+        })
+        if (openFile === undefined || path === '') return
+        const line = Number(element.dataset.dshFileLine ?? '')
+        openFile(path, Number.isSafeInteger(line) && line > 0 ? { line } : undefined)
+      }
+      element.addEventListener('click', listener)
+      handlers.push({ element, listener })
+    }
+    return () => {
+      for (const { element, listener } of handlers) element.removeEventListener('click', listener)
+    }
+  }, [blocks, openFile])
   return (
     <div
       ref={containerRef}

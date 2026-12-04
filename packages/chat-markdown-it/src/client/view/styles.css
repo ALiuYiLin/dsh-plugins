@@ -54,6 +54,19 @@
   max-height: 200px;
 }
 
+/* File links render as buttons so no anchor default can navigate the app. */
+.dsh-mdit-prose button.dsh-mdit-file-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--vp-c-brand-1);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
 /* One layout-transparent wrapper per top-level block; React reuses it. */
 .dsh-mdit-block {
   display: contents;
