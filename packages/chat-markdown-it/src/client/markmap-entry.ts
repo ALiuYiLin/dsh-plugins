@@ -10,7 +10,7 @@
  * unmounts or the theme changes.
  */
 import { parse } from '@markmap/parse'
-import { classicTheme } from '@markmap/render'
+import { cardsTheme } from '@markmap/render'
 import { Markmap } from '@markmap/view'
 import { createToolbar } from '@markmap/toolbar'
 import type { Toolbar } from '@markmap/toolbar'
@@ -48,12 +48,17 @@ export function renderMarkmap(
 ): MarkmapHandle {
   const { root } = parse(source)
   const map = Markmap.create(svg, root, {
-    // Classic is Markmap's underlined-label look; the cards theme turns every
-    // node into a rounded box, which is not what chat prose should look like.
-    theme: classicTheme,
+    // Cards is the requested node look: every node is a rounded card.
+    theme: cardsTheme,
     colorScheme: options.theme ?? 'light',
     duration: options.duration ?? 300,
     ...(options.foldLevel === undefined ? {} : { foldLevel: options.foldLevel }),
+  })
+  // D3's default wheel step zooms too far for a chat-sized map. A smaller
+  // multiplier keeps one Ctrl/Cmd + wheel notch to a few percent.
+  map.zoomBehavior.wheelDelta((event: WheelEvent) => {
+    const step = event.deltaMode === 1 ? 0.02 : 0.0006
+    return -event.deltaY * step
   })
   let controls: Toolbar | undefined
   if (options.toolbar !== false && toolbarElement !== null) {
