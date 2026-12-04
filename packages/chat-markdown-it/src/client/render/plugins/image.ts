@@ -47,6 +47,7 @@ export function applyImages(md: MarkdownIt): void {
       if (url !== undefined) {
         token.attrSet('src', url)
         token.attrSet('data-dsh-local-image', '')
+        if (src.toLowerCase().split(/[?#]/u)[0]?.endsWith('.svg') === true) token.attrSet('data-dsh-image-kind', 'svg')
       }
       token.attrSet('loading', 'lazy')
     }
@@ -55,4 +56,5 @@ export function applyImages(md: MarkdownIt): void {
       : self.renderToken(tokens, idx, options)
   }
 }
+
 

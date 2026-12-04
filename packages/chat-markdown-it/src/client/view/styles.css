@@ -34,6 +34,26 @@
   min-width: 0;
 }
 
+/* Local images are content, not chrome: keep them inside the prose and cap a
+   very tall picture so one screenshot cannot own the whole transcript. */
+.dsh-mdit-prose img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.dsh-mdit-prose img[data-dsh-local-image] {
+  max-height: 360px;
+}
+
+/* An SVG is usually an icon or a small diagram; keep it from becoming a
+   full-width block. Raster screenshots keep the larger 360px cap. */
+.dsh-mdit-prose img[data-dsh-image-kind='svg'] {
+  max-width: min(100%, 200px);
+  max-height: 200px;
+}
+
 /* One layout-transparent wrapper per top-level block; React reuses it. */
 .dsh-mdit-block {
   display: contents;
@@ -148,6 +168,7 @@ body[data-ds-dark-theme] .dsh-mdit .shiki {
 body[data-ds-dark-theme] .dsh-mdit .shiki span {
   color: var(--shiki-dark, inherit);
 }
+
 
 
 

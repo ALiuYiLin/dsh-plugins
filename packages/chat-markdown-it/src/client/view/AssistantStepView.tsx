@@ -1,5 +1,5 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { MouseEvent, ReactNode } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import type { AssistantBlock, AssistantStepProps, ImageAttachmentRef, MessageImageLoader, OpenFile } from '../contracts.ts'
 import { selectBlocks, summarizeReasoning } from './blocks.ts'
 import { mountIslands } from './islands.tsx'
@@ -173,50 +173,58 @@ function MarkdownBlock({ text, compact = false, streaming, env, openFile }: {
     if (container === null) return
     return mountIslands(container)
   }, [blocks, streaming])
-  const onClick = useCallback((event: MouseEvent<HTMLDivElement>) => {
-    const target = event.target
-    if (!(target instanceof Element)) return
-    const button = target.closest('[data-dsh-mdit-copy]')
-    if (button instanceof HTMLElement) {
+  // Delegated through a native capture listener: the blocks are assigned with
+  // dangerouslySetInnerHTML, and a listener on the container is the reliable
+  // path for links and copy buttons inside that unmanaged HTML.
+  useEffect(() => {
+    const container = containerRef.current
+    if (container === null) return
+    const onClick = (event: MouseEvent): void => {
+      const target = event.target
+      if (!(target instanceof Element)) return
+      const button = target.closest('[data-dsh-mdit-copy]')
+      if (button instanceof HTMLElement) {
+        event.preventDefault()
+        const code = button.parentElement?.querySelector('pre code')?.textContent ?? ''
+        if (code === '') return
+        void navigator.clipboard.writeText(code).then(
+          () => {
+            button.classList.add('copied')
+            window.setTimeout(() => { button.classList.remove('copied') }, 1200)
+          },
+          () => {
+            // A denied clipboard write leaves the button unchanged.
+          },
+        )
+        return
+      }
+      const fileLink = target.closest('a[data-dsh-file-link]')
+      if (fileLink instanceof HTMLAnchorElement) {
+        event.preventDefault()
+        if (openFile === undefined) return
+        const path = decodeURIComponent(fileLink.dataset.dshFileLink ?? '')
+        if (path === '') return
+        const line = Number(fileLink.dataset.dshFileLine ?? '')
+        openFile(path, Number.isSafeInteger(line) && line > 0 ? { line } : undefined)
+        return
+      }
+      const anchor = target.closest('a[href]')
+      if (!(anchor instanceof HTMLAnchorElement)) return
+      // Never let a link navigate the application away: a relative destination
+      // has no application route, and an HTTP(S) destination opens beside it.
       event.preventDefault()
-      const code = button.parentElement?.querySelector('pre code')?.textContent ?? ''
-      if (code === '') return
-      void navigator.clipboard.writeText(code).then(
-        () => {
-          button.classList.add('copied')
-          window.setTimeout(() => { button.classList.remove('copied') }, 1200)
-        },
-        () => {
-          // A denied clipboard write leaves the button unchanged.
-        },
-      )
-      return
+      const href = anchor.getAttribute('href')
+      if (href !== null && /^https?:\/\//iu.test(href)) {
+        window.open(href, '_blank', 'noopener,noreferrer')
+      }
     }
-    const fileLink = target.closest('a[data-dsh-file-link]')
-    if (fileLink instanceof HTMLAnchorElement) {
-      event.preventDefault()
-      if (openFile === undefined) return
-      const path = decodeURIComponent(fileLink.dataset.dshFileLink ?? '')
-      if (path === '') return
-      const line = Number(fileLink.dataset.dshFileLine ?? '')
-      openFile(path, Number.isSafeInteger(line) && line > 0 ? { line } : undefined)
-      return
-    }
-    const anchor = target.closest('a[href]')
-    if (!(anchor instanceof HTMLAnchorElement)) return
-    // Never let a link navigate the application away: a relative destination
-    // has no application route, and an HTTP(S) destination opens beside it.
-    event.preventDefault()
-    const href = anchor.getAttribute('href')
-    if (href !== null && /^https?:\/\//iu.test(href)) {
-      window.open(href, '_blank', 'noopener,noreferrer')
-    }
+    container.addEventListener('click', onClick, true)
+    return () => { container.removeEventListener('click', onClick, true) }
   }, [openFile])
   return (
     <div
       ref={containerRef}
       className={compact ? 'dsh-mdit-prose dsh-mdit-prose--compact' : 'dsh-mdit-prose'}
-      onClick={onClick}
     >
       {blocks.map(block => (
         <div
