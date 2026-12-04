@@ -21,7 +21,7 @@ The replacement is a Slot cell shadow: the bundle registers the `assistant-step`
 
 - Tool calls, file reads, diffs, and other tool rows come from their own Chat nodes and render unchanged.
 - User messages, turn actions, feedback controls, and the composer are untouched.
-- TeX math, file mentions, and local-path image resolution from the built-in pipeline are absent.
+- File mentions and local-path image resolution from the built-in pipeline are absent.
 - Syntax highlighting covers a bounded grammar set (TypeScript, shell, JSON, Python, HTML, CSS, Markdown, YAML, diff); any other language renders as plain escaped code because the bundle ships no split chunks.
 - A streaming fence body is rebuilt on every chunk, highlighting included. Frozen prose blocks still only re-parse their tail.
 - Reference-style links and footnotes resolve document-wide, so a reference whose definition sits above the streaming freeze boundary renders literally until the reply settles and the full render replaces it.
@@ -72,8 +72,26 @@ index.tsx
 - The page imports the finished ES module and mounts its default export once the row settles; a streaming row keeps the island empty.
 - The demo card's toolbar opens the entry with the operating system's default application, copies its source, and toggles a highlighted source panel.
 - mermaid fences and :::mermaid containers render diagrams through a lazily served Mermaid module.
+- Inline/display TeX and math fences render with KaTeX, with fonts served by the Host.
 
 Demo code runs with the page's privileges, and a demo may import files and packages from its request directory.
+
+## Math
+
+Inline `$...$`, display `$$...$$`, and a `math` fence render with KaTeX:
+
+```md
+Inline $E=mc^2$ and a display block:
+
+$$
+\int_0^1 x^2 \, dx
+$$
+```
+
+- KaTeX is bundled into the renderer and renders synchronously, so streaming blocks keep stable identity.
+- The stylesheet is one of the document sheets; its woff2/woff/ttf faces are served by the Host from `lib/assets/katex/fonts`.
+- Math uses `trust: false` and `strict: 'ignore'`; an invalid formula renders KaTeX's error text instead of throwing.
+- KaTeX's assistive MathML output stays in the HTML for screen readers.
 
 ## Mermaid diagrams
 
@@ -144,6 +162,7 @@ Remove the bundle to restore the built-in renderer.
 ## Contract source
 
 `src/client/contracts.ts` mirrors the DeepSeek Harness browser contracts this bundle reads (`conversation.chat.node` and its `assistant-step` payload) as shipped with dsh 0.2.3-alpha.3. Re-read `@deepseek-ai/dsh-client-ui-chat` and `@deepseek-ai/dsh-client-ui-slots` after a dsh upgrade.
+
 
 
 

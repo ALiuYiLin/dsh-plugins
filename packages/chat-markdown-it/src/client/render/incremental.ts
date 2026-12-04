@@ -263,6 +263,9 @@ export class IncrementalMarkdownRenderer {
     if (last.start < 0 || /^ {1,3}/u.test(text.slice(last.start, contentStart))) return null
     if (containsClosingFence(content, marker, markup.length)) return null
     if (token.content !== content) return null
+    // KaTeX owns `math` fences; the generic fast-path builder would render them
+    // as code while the delimiter is still open.
+    if (fenceLang(token.info ?? '') === 'math') return null
     // Nothing after an open fence can reshape the blocks before it.
     this.frozen.push(...tail.slice(0, -1).map(block => renderBlock(block, env)))
     if (last.start >= 0) this.tailStart = last.start

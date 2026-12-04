@@ -93,3 +93,15 @@ test('renders a mermaid fence as a diagram island', () => {
   assert.match(html, /data-dsh-island-kind="mermaid"/u)
   assert.doesNotMatch(html, /class="language-mermaid"/u)
 })
+test('renders inline and block math with KaTeX', () => {
+  assert.match(renderMarkdown('$E=mc^2$'), /class="katex"/u)
+  assert.match(renderMarkdown('$$\n\\frac{1}{2}\n$$'), /katex-display/u)
+})
+
+test('renders a math fence as display math', () => {
+  assert.match(renderMarkdown('```math\nx^2\n```'), /katex-display/u)
+})
+
+test('an invalid formula renders error text instead of throwing', () => {
+  assert.match(renderMarkdown('$\\frac{1}$'), /katex-error/u)
+})

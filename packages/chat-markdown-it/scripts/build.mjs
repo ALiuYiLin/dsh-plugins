@@ -8,7 +8,7 @@
  *   supplies it through the shared module table.
  */
 import { build } from 'esbuild'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -84,6 +84,13 @@ await writeFile(path.join(outDir, 'index.js'), hostCode)
 await writeFile(path.join(outDir, 'client.js'), clientBundle)
 await writeFile(path.join(outDir, 'mermaid.js'), mermaidCode)
 
-console.log(`built ${path.relative(packageDir, outDir)}/index.js, lib/client.js, and lib/mermaid.js`)
+// KaTeX's stylesheet loads its woff2/woff/ttf faces from the Host font route.
+const fontsTarget = path.join(outDir, 'assets', 'katex', 'fonts')
+await rm(fontsTarget, { recursive: true, force: true })
+await cp(path.join(packageDir, 'node_modules', 'katex', 'dist', 'fonts'), fontsTarget, { recursive: true })
+
+console.log(`built ${path.relative(packageDir, outDir)}/index.js, lib/client.js, lib/mermaid.js, and lib/assets/katex/fonts`)
+
+
 
 
