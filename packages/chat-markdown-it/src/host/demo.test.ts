@@ -108,4 +108,6 @@ test('demo_check prepares a stable id and compiles through it', async () => {
   const checked = await tool.execute({ id: prepared.id, path: 'index.tsx' }, exec)
   assert.equal(checked.ok, true)
   assert.match(checked.entry ?? '', /index\.tsx$/u)
+  const rendered = await resolveDemoEntry({ root, path: prepared.id ?? '' })
+  assert.equal(rendered, checked.entry)
 })
