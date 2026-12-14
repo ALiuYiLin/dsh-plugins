@@ -187,6 +187,12 @@ In DeepSeek Harness open **Plugins** and add the local directory `packages/chat-
 
 Remove the bundle to restore the built-in renderer.
 
+## Shipped skill
+
+The Host half registers a `chat-markdown` skill from [`skills/chat-markdown/SKILL.md`](skills/chat-markdown/SKILL.md) whenever the profile has a skill registry. Installing the bundle is enough: every session's skill catalog gains the capability note, with no local skill directory.
+
+The note tells the model to render Markmap, Mermaid, KaTeX, callouts, `:::react`, and `:::demo` inline, and not to build a project, install Markmap packages, or screenshot for a chat-only request. Disabling the bundle removes the skill together with the renderer.
+
 ## Contract source
 
 `src/client/contracts.ts` mirrors the DeepSeek Harness browser contracts this bundle reads (`conversation.chat.node` and its `assistant-step` payload) as shipped with dsh 0.2.3-alpha.3. Re-read `@deepseek-ai/dsh-client-ui-chat` and `@deepseek-ai/dsh-client-ui-slots` after a dsh upgrade.

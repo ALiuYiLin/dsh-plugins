@@ -5,7 +5,8 @@
  * bundle a demo. This half owns both compile services the Client half calls:
  * the page posts an inline module or a demo path, receives a module URL, and
  * imports the compiled component. It also registers `demo_check`, the
- * model-facing compile check for demo files.
+ * model-facing compile check for demo files, and the `chat-markdown` skill that
+ * tells the model to render Markmap, Mermaid, KaTeX, and components inline.
  */
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,6 +15,7 @@ import { createDemoCheckTool } from './host/demo-tool.ts'
 import type { ToolsService } from './host/demo-tool.ts'
 import { registerIslandRoutes } from './host/server.ts'
 import type { HostWebServer } from './host/server.ts'
+import { registerChatMarkdownSkill } from './skill.ts'
 
 /** The profile service this Host half needs: no Web page, no compile route. */
 export const inject = ['webServer']
@@ -34,6 +36,8 @@ export interface HostContext {
    * @returns a disposer removing the effect.
    */
   effect(callback: () => (() => void) | void): () => void
+  /** Optional host logger for a skill file or registration failure. */
+  logger?: { warn(message: string): void }
 }
 
 /**
@@ -48,4 +52,6 @@ export function apply(ctx: HostContext): void {
   // demos, it just cannot offer the model-facing compile check.
   const tools = ctx.get('tools') as ToolsService | undefined
   if (tools !== undefined) ctx.effect(() => tools.register(createDemoCheckTool(demoRoot)))
+  // Register the shipped capability note when the profile has a skill registry.
+  registerChatMarkdownSkill(ctx)
 }
