@@ -64,17 +64,15 @@ How it runs:
 **Security:** a `react` module executes with the page's privileges — it can reach `window`, `fetch`, and the DOM. Anything whose text enters the transcript (a model reply, a paste, a poisoned tool result) can therefore run code in the application. Use this renderer only where you accept that.
 ## Demo components
 
-`:::demo` renders a component file instead of an inline module. The file lives under the plugin's demo root — `<plugin dir>/demo/<workspace>/<request>/` — so it stays out of the user's project, and every request keeps its own snapshot:
+`:::demo` renders a component file instead of an inline module. The file lives under the plugin's demo root — `<plugin dir>/demo/<workspace>/<demo id>/` — so it stays out of the user's project, and each demo gets a stable id:
 
 ````md
-:::demo
-index.tsx
-:::
+:::demo d-1a2b3c4d
 ````
 
-- `demo_check`, a Host tool, creates the request directory, returns its absolute path, and compiles an entry on demand with esbuild diagnostics. Write the component there, add npm dependencies in the workspace `package.json` (the directory above the request dir), install them, and retry the check until it passes.
+- `demo_check`, a Host tool, creates a demo directory with a stable id and returns the id, directory, and workspace `package.json` location. Write the component there, add npm dependencies in the workspace `package.json`, install them, then call `demo_check` with that `id` and a relative `path` (for example `index.tsx`) to compile it with esbuild diagnostics.
 - The Host bundles the entry with esbuild: relative imports, npm packages from the workspace's `node_modules`, CSS imports (injected as a `<style>`), and local images (inlined as data URLs) resolve at build time. `react` and `react/jsx-runtime` always come from the page runtime; `react-dom` is rejected.
-- `:::demo` accepts a path relative to the request directory (resolved from the message's turn and step) or an absolute path under the demo root.
+- `:::demo <id>` resolves the id across workspace directories without relying on the message's turn or step. An absolute path under the demo root is also accepted.
 - The page imports the finished ES module and mounts its default export once the row settles; a streaming row keeps the island empty.
 - The demo card's toolbar opens the entry with the operating system's default application, copies its source, and toggles a highlighted source panel.
 - `:::mermaid` containers render diagrams through a lazily served Mermaid module.
@@ -82,7 +80,7 @@ index.tsx
 - Inline/display TeX renders with KaTeX, with fonts served by the Host.
 - Local file links open through Chat's file opener with line suffixes, and local image destinations resolve through the authenticated file route.
 
-Demo code runs with the page's privileges, and a demo may import files and packages from its request directory.
+Demo code runs with the page's privileges, and a demo may import files and packages from its demo directory.
 
 ## Math
 

@@ -77,7 +77,16 @@ test('a relative path resolves under the matching request directory', async () =
   assert.equal(entry, join(dir, 'index.tsx'))
 })
 
-test('demo_check prepares the request directory and checks an entry', async () => {
+test('a stable demo id resolves without the request identity', async () => {
+  const root = await demoRoot()
+  const dir = await createRequestDir(root, 'ws', 'd-abc123')
+  await writeFile(join(dir, 'index.tsx'), 'export default function Demo() { return <b>x</b> }')
+  const entry = await resolveDemoEntry({ root, path: 'd-abc123' })
+  assert.equal(entry, join(dir, 'index.tsx'))
+  assert.equal(await resolveDemoEntry({ root, path: 'd-abc123/index.tsx' }), join(dir, 'index.tsx'))
+})
+
+test('demo_check prepares a stable id and compiles through it', async () => {
   const root = await demoRoot()
   const tool = createDemoCheckTool(root)
   const exec = {
@@ -93,9 +102,10 @@ test('demo_check prepares the request directory and checks an entry', async () =
   }
   const prepared = await tool.execute({}, exec)
   assert.equal(prepared.ok, true)
-  assert.match(prepared.dir, /my-project[\\/]t2s3$/u)
+  assert.match(prepared.id ?? '', /^d-[a-f0-9]{8}$/u)
+  assert.match(prepared.dir, /my-project[\\/]d-[a-f0-9]{8}$/u)
   await writeFile(join(prepared.dir, 'index.tsx'), 'export default function Demo() { return <b>ok</b> }')
-  const checked = await tool.execute({ path: 'index.tsx' }, exec)
+  const checked = await tool.execute({ id: prepared.id, path: 'index.tsx' }, exec)
   assert.equal(checked.ok, true)
   assert.match(checked.entry ?? '', /index\.tsx$/u)
 })

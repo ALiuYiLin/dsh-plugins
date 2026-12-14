@@ -83,9 +83,10 @@ export default Demo
 ### Demo components
 
 - Use `:::demo` with one entry file under the demo root when the component genuinely needs npm packages or a real bundle (for example ECharts).
-- Call `demo_check` to create the request directory and compile the entry; write one file there, not a standalone project.
+- Call `demo_check` without a path. It creates a stable demo directory and returns its `id` and `dir`; write one entry there, not a standalone project.
+- Compile with `demo_check` by passing that `id` and a relative `path` such as `index.tsx`; the same id works across later steps and turns.
+- Render the result with `:::demo <id>`. Do not construct a demo path yourself; do not depend on the message's turn or step.
 - Do not use `demo_check` for Markmap, Mermaid, KaTeX, callouts, or plain Markdown.
-- Render the result with `:::demo <path>`.
 
 ## What not to do
 

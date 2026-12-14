@@ -36,7 +36,7 @@ The `:::mermaid` container renders a diagram card. Mermaid itself is a separate 
 
 `::: tip` — and `info`, `warning`, `danger`, `note`, `important`, `caution`, `details` — renders as a callout card whose body is ordinary Markdown, with a localized title or one written after the name. Any other name renders as a generic card. Fenced code, including a block tagged `jsx`, remains ordinary code.
 
-`:::demo` takes a path instead of source: the component lives under the plugin's demo root (`<plugin dir>/demo/<workspace>/<request>/`), and the Host bundles it with esbuild, so relative imports, workspace npm packages, CSS, and local images resolve at build time. `demo_check` prepares that directory and returns compile diagnostics; render the entry with `:::demo <path>`.
+`:::demo` takes a stable demo id instead of source: `demo_check` creates the component under the plugin's demo root (`<plugin dir>/demo/<workspace>/<id>/`) and returns the id, directory, and workspace package location. The Host bundles it with esbuild, so relative imports, workspace npm packages, CSS, and local images resolve at build time. `demo_check` prepares that directory, accepts the id plus a relative entry path for compiling, and returns diagnostics; render the entry with `:::demo <id>`. Absolute entry paths under the demo root are also accepted.
 
 Demo code executes with the page's privileges. Use it only where the transcript's authors are trusted.
 ## What stays the same
