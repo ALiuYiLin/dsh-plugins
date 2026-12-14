@@ -92,22 +92,18 @@ test('empty and whitespace-only input render nothing', () => {
   assert.equal(html(renderer.render('')), '')
   assert.equal(html(renderer.render('\n\n')), renderMarkdown('\n\n'))
 })
-test('every prefix of a jsx fence matches a full render', () => {
-  expectPrefixesMatchFullRender('前文\n\n```jsx\nconst [n, setN] = useState(0)\nreturn <button onClick={() => setN(n + 1)}>{n}</button>\n```\n\n后文\n')
-})
 test('every prefix of a document with containers matches a full render', () => {
   expectPrefixesMatchFullRender('前文\n\n::: tip\n提示 **内容**\n:::\n\n::: react\nfunction A() { return <i>a</i> }\nexport default A\n:::\n\n后文\n')
 })
 test('every prefix of a document with a demo container matches a full render', () => {
   expectPrefixesMatchFullRender('前文\n\n:::demo\nindex.tsx\n:::\n\n后文\n')
 })
-test('every prefix of a mermaid fence matches a full render', () => {
-  expectPrefixesMatchFullRender('前文\n\n```mermaid\ngraph TD\n  A --> B\n```\n\n后文\n')
+test('every prefix of a mermaid container matches a full render', () => {
+  expectPrefixesMatchFullRender('前文\n\n:::mermaid\ngraph TD\n  A --> B\n:::\n\n后文\n')
+})
+test('every prefix of a markmap container matches a full render', () => {
+  expectPrefixesMatchFullRender('前文\n\n:::markmap\n# Root\n- A\n:::\n\n后文\n')
 })
 test('every prefix of a document with math matches a full render', () => {
   expectPrefixesMatchFullRender('前文\n\n$E=mc^2$\n\n$$\n\\frac{1}{2}\n$$\n\n后文\n')
-})
-
-test('every prefix of a math fence matches a full render', () => {
-  expectPrefixesMatchFullRender('前文\n\n```math\ny = x^2\n```\n\n后文\n')
 })

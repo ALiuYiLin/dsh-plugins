@@ -75,12 +75,11 @@ test('uses the copy labels supplied through env', () => {
   assert.match(html, /title="复制代码"/u)
   assert.match(html, /data-copied="已复制"/u)
 })
-test('renders a jsx fence as an inert island', () => {
+test('renders a jsx fence as ordinary code, not an author component', () => {
   const html = renderMarkdown('```jsx\nconst [n] = useState(1)\nreturn <b>{n}</b>\n```')
-  assert.match(html, /class="dsh-mdit-island"/u)
-  assert.match(html, /data-dsh-island-source/u)
-  assert.match(html, /<script type="text\/plain"/u)
-  assert.doesNotMatch(html, /<b>/u)
+  assert.match(html, /class="language-jsx"/u)
+  assert.match(html, /&lt;b&gt;/u)
+  assert.doesNotMatch(html, /data-dsh-island-kind="react"/u)
 })
 test('a fence can omit its copy button while keeping the wrapper', () => {
   const html = renderFenceHtml('const x = 1', 'ts', DEFAULT_FENCE_LABELS, { copy: false })
@@ -88,18 +87,20 @@ test('a fence can omit its copy button while keeping the wrapper', () => {
   assert.match(html, /class="lang"/u)
   assert.doesNotMatch(html, /data-dsh-mdit-copy/u)
 })
-test('renders a mermaid fence as a diagram island', () => {
+test('renders a mermaid fence as ordinary code, not a diagram', () => {
   const html = renderMarkdown('```mermaid\ngraph TD\n  A --> B\n```')
-  assert.match(html, /data-dsh-island-kind="mermaid"/u)
-  assert.doesNotMatch(html, /class="language-mermaid"/u)
+  assert.match(html, /class="language-mermaid"/u)
+  assert.doesNotMatch(html, /data-dsh-island-kind="mermaid"/u)
 })
 test('renders inline and block math with KaTeX', () => {
   assert.match(renderMarkdown('$E=mc^2$'), /class="katex"/u)
   assert.match(renderMarkdown('$$\n\\frac{1}{2}\n$$'), /katex-display/u)
 })
 
-test('renders a math fence as display math', () => {
-  assert.match(renderMarkdown('```math\nx^2\n```'), /katex-display/u)
+test('renders a math fence as ordinary code, not display math', () => {
+  const html = renderMarkdown('```math\nx^2\n```')
+  assert.match(html, /class="language-math"/u)
+  assert.doesNotMatch(html, /katex-display/u)
 })
 
 test('an invalid formula renders error text instead of throwing', () => {
@@ -129,7 +130,8 @@ test('renders a markmap container as a markmap island', () => {
   assert.match(html, /data-dsh-island-kind="markmap"/u)
 })
 
-test('renders a markmap fence as a markmap island', () => {
+test('renders a markmap fence as ordinary code, not a mindmap', () => {
   const html = renderMarkdown('```markmap\n# Root\n- A\n```')
-  assert.match(html, /data-dsh-island-kind="markmap"/u)
+  assert.match(html, /class="language-markmap"/u)
+  assert.doesNotMatch(html, /data-dsh-island-kind="markmap"/u)
 })
