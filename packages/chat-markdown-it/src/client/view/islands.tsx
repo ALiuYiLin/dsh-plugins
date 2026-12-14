@@ -232,6 +232,14 @@ function markmapLabels(): MarkmapLabels {
   return {
     loading: demoLabel('markmap.loading', 'Rendering mindmap…'),
     ariaLabel: demoLabel('markmap.ariaLabel', 'Markmap mindmap'),
+    theme: demoLabel('markmap.theme', 'Node shape'),
+    themeClassic: demoLabel('markmap.themeClassic', 'Classic'),
+    themeCards: demoLabel('markmap.themeCards', 'Cards'),
+    themeMinimal: demoLabel('markmap.themeMinimal', 'Minimal'),
+    fullscreen: demoLabel('markmap.fullscreen', 'Fullscreen'),
+    exitFullscreen: demoLabel('markmap.exitFullscreen', 'Exit fullscreen'),
+    close: demoLabel('markmap.close', 'Close fullscreen'),
+    fullscreenLabel: demoLabel('markmap.fullscreenLabel', 'Markmap mindmap fullscreen preview'),
   }
 }
 

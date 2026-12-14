@@ -8,6 +8,7 @@
  * CSS, and local images all resolve at build time; the page only imports the
  * finished ES module.
  */
+import { randomBytes } from 'node:crypto'
 import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
 import { build } from 'esbuild'
@@ -17,6 +18,8 @@ import type { Plugin } from 'esbuild'
 export const DEMO_DIRECTORY = 'demo'
 /** Largest demo bundle the compile route accepts. */
 export const MAX_DEMO_BYTES = 3 * 1024 * 1024
+/** Stable demo directory ids, e.g. `d-1a2b3c4d`. */
+const DEMO_ID = /^d-[a-z0-9]{4,}$/i
 /** Entry extensions a demo may use. */
 const ENTRY_EXTENSIONS = new Set(['.tsx', '.ts', '.jsx', '.js'])
 /** Image extensions inlined as data URLs. */
@@ -79,6 +82,51 @@ export interface DemoLookup {
  */
 export function requestId(turn: number, step: number): string {
   return `t${Math.trunc(turn)}s${Math.trunc(step)}`
+}
+
+/**
+ * Create one stable demo directory id.
+ * @returns a short random id that stays valid across turns and steps.
+ */
+export function createDemoId(): string {
+  return `d-${randomBytes(4).toString('hex')}`
+}
+
+/**
+ * Test whether a path segment is a stable demo id.
+ * @param value - candidate segment.
+ * @returns whether it matches the generated id shape.
+ */
+export function isDemoId(value: string): boolean {
+  return DEMO_ID.test(value)
+}
+
+/**
+ * Find a demo entry by its stable id across workspace directories.
+ * @param root - demo root.
+ * @param id - stable demo id.
+ * @param entry - path inside the demo directory.
+ * @returns the absolute entry path.
+ * @throws when the entry is missing, escapes its directory, or is ambiguous.
+ */
+async function findDemoById(root: string, id: string, entry: string): Promise<string> {
+  const workspaces = await readdir(root, { withFileTypes: true })
+  const matches: string[] = []
+  for (const workspace of workspaces) {
+    if (!workspace.isDirectory()) continue
+    const directory = join(root, workspace.name, id)
+    const candidate = resolve(directory, entry)
+    if (!isInside(directory, candidate)) continue
+    try {
+      const info = await stat(candidate)
+      if (info.isFile()) matches.push(candidate)
+    } catch {
+      // This workspace has no such demo.
+    }
+  }
+  if (matches.length === 1) return matches[0] as string
+  if (matches.length === 0) throw new Error(`demo not found: ${id}`)
+  throw new Error(`demo id is ambiguous across workspaces: ${id}`)
 }
 
 /**
@@ -176,7 +224,18 @@ export async function resolveDemoEntry(lookup: DemoLookup): Promise<string> {
   const root = resolve(lookup.root)
   const requested = lookup.path.trim()
   if (requested === '') throw new Error('demo path is empty')
-  const entry = isAbsolute(requested) ? resolve(requested) : await findRelative(root, requested, lookup.turn, lookup.step)
+  let entry: string
+  if (isAbsolute(requested)) {
+    entry = resolve(requested)
+  } else {
+    const parts = requested.replace(/\\/gu, '/').split('/')
+    const head = parts[0] ?? ''
+    if (isDemoId(head)) {
+      entry = await findDemoById(root, head, parts.slice(1).join('/') || 'index.tsx')
+    } else {
+      entry = await findRelative(root, requested, lookup.turn, lookup.step)
+    }
+  }
   if (!isInside(root, entry)) throw new Error(`demo path escapes the demo root: ${requested}`)
   const extension = entry.slice(entry.lastIndexOf('.')).toLowerCase()
   if (!ENTRY_EXTENSIONS.has(extension)) throw new Error(`demo entry must be .tsx, .ts, .jsx, or .js: ${requested}`)

@@ -36,7 +36,7 @@ The replacement is a Slot cell shadow: the bundle registers the `assistant-step`
 - A file link is inert when the Chat owner supplies no `openFile`.
 ## Author components and callouts
 
-`::: react` carries an author module and renders its default export in place. The module may use the common React hooks and JSX without imports, and must end with `export default`:
+`::: react` carries an author module and renders its default export in place. It must not contain any `import` statement: the Host injects `React` and destructures a fixed set of names before compiling the body, and the module must end with `export default`:
 
 ````md
 ::: react
@@ -47,6 +47,8 @@ function Counter() {
 export default Counter
 :::
 ````
+
+These names are available directly: `useState`, `useEffect`, `useLayoutEffect`, `useMemo`, `useRef`, `useCallback`, `useReducer`, `useContext`, `useId`, `useSyncExternalStore`, `useTransition`, `Fragment`, `createElement`, `createContext`, `forwardRef`, `memo`, and `lazy`. Every other React API must go through `React.xxx` (for example `React.useDeferredValue`, `React.Suspense`, `React.Children`, `React.cloneElement`). `react-dom` is not available, so `createPortal`, `createRoot`, `flushSync`, and `useFormStatus` cannot be used; for other npm packages, use `:::demo`.
 
 Fenced code, including a block tagged `jsx`, remains ordinary code; use the `::: react` container for an author component.
 
@@ -64,17 +66,17 @@ How it runs:
 **Security:** a `react` module executes with the page's privileges — it can reach `window`, `fetch`, and the DOM. Anything whose text enters the transcript (a model reply, a paste, a poisoned tool result) can therefore run code in the application. Use this renderer only where you accept that.
 ## Demo components
 
-`:::demo` renders a component file instead of an inline module. The file lives under the plugin's demo root — `<plugin dir>/demo/<workspace>/<request>/` — so it stays out of the user's project, and every request keeps its own snapshot:
+`:::demo` renders a component file instead of an inline module. The file lives under the plugin's demo root — `<plugin dir>/demo/<workspace>/<demo id>/` — so it stays out of the user's project, and each demo gets a stable id:
 
 ````md
 :::demo
-index.tsx
+d-1a2b3c4d
 :::
 ````
 
-- `demo_check`, a Host tool, creates the request directory, returns its absolute path, and compiles an entry on demand with esbuild diagnostics. Write the component there, add npm dependencies in the workspace `package.json` (the directory above the request dir), install them, and retry the check until it passes.
+- `demo_check`, a Host tool, creates a demo directory with a stable id and returns the id, directory, and workspace `package.json` location. Write the component there, add npm dependencies in the workspace `package.json`, install them, then call `demo_check` with that `id` and a relative `path` (for example `index.tsx`) to compile it with esbuild diagnostics.
 - The Host bundles the entry with esbuild: relative imports, npm packages from the workspace's `node_modules`, CSS imports (injected as a `<style>`), and local images (inlined as data URLs) resolve at build time. `react` and `react/jsx-runtime` always come from the page runtime; `react-dom` is rejected.
-- `:::demo` accepts a path relative to the request directory (resolved from the message's turn and step) or an absolute path under the demo root.
+- `:::demo` with the id on its own line resolves the id across workspace directories without relying on the message's turn or step. An absolute path under the demo root is also accepted in the same position.
 - The page imports the finished ES module and mounts its default export once the row settles; a streaming row keeps the island empty.
 - The demo card's toolbar opens the entry with the operating system's default application, copies its source, and toggles a highlighted source panel.
 - `:::mermaid` containers render diagrams through a lazily served Mermaid module.
@@ -82,7 +84,7 @@ index.tsx
 - Inline/display TeX renders with KaTeX, with fonts served by the Host.
 - Local file links open through Chat's file opener with line suffixes, and local image destinations resolve through the authenticated file route.
 
-Demo code runs with the page's privileges, and a demo may import files and packages from its request directory.
+Demo code runs with the page's privileges, and a demo may import files and packages from its demo directory.
 
 ## Math
 
@@ -136,8 +138,10 @@ The `:::markmap` container renders an interactive mindmap:
 
 - Only the container form renders a mindmap. A fenced block tagged `markmap` is ordinary code.
 - Markmap is not part of the renderer bundle. The Host serves `lib/markmap.js`, the page imports it on the first map, and every later map reuses it.
-- Drag to pan, Ctrl/Cmd + wheel to zoom, click a node to fold, and use the toolbar for zoom, fit, and expand-all. A bare wheel scrolls the transcript instead of zooming the map; each Ctrl/Cmd + wheel notch zooms about 10%.
-- The map follows the chat's light/dark theme and uses Markmap's cards theme (rounded cards); headings and list items become nodes, paragraphs and code blocks become notes.
+- Drag to pan, Ctrl/Cmd + wheel to zoom, click a node to fold, and use the toolbar for zoom, fit, expand-all, and the **Level** menu that folds to a chosen depth. A bare wheel scrolls the transcript instead of zooming the map; each Ctrl/Cmd + wheel notch zooms about 10%.
+- The card header switches node shapes: Classic (underlined labels), Cards (rounded cards), and Minimal (plain text with thin gray links).
+- Fullscreen fits the map to the viewport; Escape or the close button leaves it.
+- The map follows the chat's light/dark theme and the selected node shape; headings and list items become nodes, paragraphs and code blocks become notes.
 - The container syntax and rendering are ported from `@mdit-react/markmap`.
 ## Source layout
 

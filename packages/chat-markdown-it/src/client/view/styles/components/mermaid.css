@@ -153,7 +153,7 @@ body.mermaid-fullscreen-open {
 .mermaid-fullscreen__close {
   position: absolute;
   top: 12px;
-  right: 12px;
+  left: 12px;
   z-index: 1;
   display: inline-flex;
   align-items: center;

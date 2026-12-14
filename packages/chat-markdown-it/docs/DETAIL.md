@@ -24,7 +24,7 @@ Inline `$...$` and display `$$...$$` render with KaTeX synchronously; fonts come
 
 ## Markmap mindmaps
 
-:::markmap containers render a lazily loaded Markmap mindmap (lib/markmap.js), with pan/zoom/fold, toolbar, and light/dark theme support. A `markmap` fence is ordinary code. The container syntax and runtime are ported from @mdit-react/markmap.
+:::markmap containers render a lazily loaded Markmap mindmap (lib/markmap.js), with pan/zoom/fold, a toolbar with zoom/fit/expand and a Level menu, a Classic/Cards/Minimal node-shape selector, a fullscreen preview, and light/dark theme support. A `markmap` fence is ordinary code. The container syntax and runtime are ported from @mdit-react/markmap.
 
 ## Mermaid diagrams
 
@@ -32,11 +32,11 @@ The `:::mermaid` container renders a diagram card. Mermaid itself is a separate 
 
 ## Live components
 
-`::: react` carries an author module; its default export renders in place once the reply settles. The module may use the common React hooks and JSX without imports, and must end with `export default`.
+`::: react` carries an author module; its default export renders in place once the reply settles. It must not contain `import` statements: the Host injects `React` plus a fixed set of common hooks and helpers, and the module must end with `export default`. Those injected names can be used bare; other React APIs must use `React.xxx`. `react-dom` APIs are not available.
 
 `::: tip` — and `info`, `warning`, `danger`, `note`, `important`, `caution`, `details` — renders as a callout card whose body is ordinary Markdown, with a localized title or one written after the name. Any other name renders as a generic card. Fenced code, including a block tagged `jsx`, remains ordinary code.
 
-`:::demo` takes a path instead of source: the component lives under the plugin's demo root (`<plugin dir>/demo/<workspace>/<request>/`), and the Host bundles it with esbuild, so relative imports, workspace npm packages, CSS, and local images resolve at build time. `demo_check` prepares that directory and returns compile diagnostics; render the entry with `:::demo <path>`.
+`:::demo` takes a stable demo id instead of source: `demo_check` creates the component under the plugin's demo root (`<plugin dir>/demo/<workspace>/<id>/`) and returns the id, directory, and workspace package location. The Host bundles it with esbuild, so relative imports, workspace npm packages, CSS, and local images resolve at build time. `demo_check` prepares that directory, accepts the id plus a relative entry path for compiling, and returns diagnostics; render the entry with a `:::demo` block with the id on its own line. Absolute entry paths under the demo root are also accepted.
 
 Demo code executes with the page's privileges. Use it only where the transcript's authors are trusted.
 ## What stays the same

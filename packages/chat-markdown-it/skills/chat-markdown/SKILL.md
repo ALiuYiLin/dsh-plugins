@@ -76,16 +76,27 @@ export default Demo
 
 - Use only when the user asks for an interactive React demo.
 - Use the `::: react` container only; a fenced block tagged `jsx` is ordinary code, not a component.
-- The module must end with `export default`; common hooks and JSX work without imports.
-- It mounts after the reply settles and cannot import modules or receive props.
+- **Do not write any `import` statement.** The Host injects `const React = __runtime.React`; importing or redeclaring `React` causes `Identifier 'React' has already been declared`.
+- Bare names available directly: `useState`, `useEffect`, `useLayoutEffect`, `useMemo`, `useRef`, `useCallback`, `useReducer`, `useContext`, `useId`, `useSyncExternalStore`, `useTransition`, `Fragment`, `createElement`, `createContext`, `forwardRef`, `memo`, `lazy`.
+- For any other React API use `React.xxx`, for example `React.useDeferredValue`, `React.useOptimistic`, `React.Suspense`, `React.Children`, `React.cloneElement`. Do not write `<Suspense>` without first taking `Suspense` from `React`.
+- `react-dom` is not available: no `createPortal`, `createRoot`, `flushSync`, or `useFormStatus`. Use `:::demo` only for other npm packages; it also rejects `react-dom`.
+- The module must end with `export default`; it cannot receive props and mounts only after the reply settles.
 - Do not use for a static mind map, diagram, or formula.
 
 ### Demo components
 
 - Use `:::demo` with one entry file under the demo root when the component genuinely needs npm packages or a real bundle (for example ECharts).
-- Call `demo_check` to create the request directory and compile the entry; write one file there, not a standalone project.
+- Call `demo_check` without a path. It creates a stable demo directory and returns its `id` and `dir`; write one entry there, not a standalone project.
+- Compile with `demo_check` by passing that `id` and a relative `path` such as `index.tsx`; the same id works across later steps and turns.
+- Render the result as a `:::demo` block with the id on its own line:
+  ```markdown
+  :::demo
+  d-1a2b3c4d
+  :::
+  ```
+  Do not put the id on the opening line; that line is for an optional description, and the demo path comes from the block body.
+- Do not construct a demo path yourself; do not depend on the message's turn or step.
 - Do not use `demo_check` for Markmap, Mermaid, KaTeX, callouts, or plain Markdown.
-- Render the result with `:::demo <path>`.
 
 ## What not to do
 
