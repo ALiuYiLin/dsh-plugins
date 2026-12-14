@@ -1,5 +1,12 @@
 # dsh-chat-markdown-it
 
+## 0.11.0
+
+### Minor Changes
+
+- 4d43b78: Give demo components stable ids: `demo_check` now creates `<workspace>/<id>/`, returns the id, and compiles later calls through that id. `:::demo` resolves the id from the block body without relying on the message turn/step; absolute entry paths remain supported.
+- a0877bb: Markmap: add the native Level toolbar menu for fold-depth control, and a Classic/Cards/Minimal node-shape selector; add a fullscreen preview that fits the map to the viewport. Move the Mermaid fullscreen close button to the panel's top-left so it no longer competes with the application window controls.
+
 ## 0.10.0
 
 ### Minor Changes
