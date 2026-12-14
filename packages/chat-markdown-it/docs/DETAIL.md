@@ -24,7 +24,7 @@ Inline `$...$` and display `$$...$$` render with KaTeX synchronously; fonts come
 
 ## Markmap mindmaps
 
-:::markmap containers render a lazily loaded Markmap mindmap (lib/markmap.js), with pan/zoom/fold, toolbar, and light/dark theme support. A `markmap` fence is ordinary code. The container syntax and runtime are ported from @mdit-react/markmap.
+:::markmap containers render a lazily loaded Markmap mindmap (lib/markmap.js), with pan/zoom/fold, a toolbar with zoom/fit/expand and a Level menu, a Classic/Cards/Minimal node-shape selector, a fullscreen preview, and light/dark theme support. A `markmap` fence is ordinary code. The container syntax and runtime are ported from @mdit-react/markmap.
 
 ## Mermaid diagrams
 

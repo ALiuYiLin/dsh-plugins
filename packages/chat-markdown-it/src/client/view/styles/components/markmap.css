@@ -1,11 +1,135 @@
 /* Markmap mindmap, ported from @mdit-react/markmap's runtime styles. */
 
 .markmap-diagram {
+  display: flex;
+  flex-direction: column;
   margin: 24px 0;
   overflow: hidden;
   border: 1px solid var(--vp-c-divider);
   border-radius: 10px;
   background: var(--vp-c-bg-soft);
+}
+
+.markmap-diagram__header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--vp-c-divider);
+  background: var(--vp-c-bg);
+}
+
+.markmap-diagram__theme {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+
+.markmap-diagram__theme-label {
+  flex: none;
+  color: var(--vp-c-text-3);
+  font-size: 11px;
+}
+
+.markmap-diagram__select {
+  flex: 1;
+  min-width: 0;
+  max-width: 220px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  background: var(--vp-c-bg);
+  color: var(--vp-c-text-1);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.markmap-diagram__select:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.markmap-diagram__fullscreen,
+.markmap-diagram__close {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 6px;
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-2);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+}
+
+.markmap-diagram__fullscreen {
+  gap: 4px;
+  margin-left: auto;
+  padding: 0 8px;
+}
+
+.markmap-diagram__close {
+  width: 28px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.markmap-diagram__fullscreen:hover,
+.markmap-diagram__fullscreen:focus-visible,
+.markmap-diagram__close:hover,
+.markmap-diagram__close:focus-visible {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-brand-1);
+}
+
+.markmap-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.markmap-fullscreen .markmap-fullscreen__panel {
+  display: flex;
+  width: min(96vw, 1800px);
+  height: min(92vh, 1200px);
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--vp-c-bg, #fff);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+}
+
+.markmap-fullscreen__panel .markmap-diagram {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.markmap-fullscreen__panel .markmap-diagram__stage {
+  flex: 1;
+  height: auto;
+  min-height: 0;
 }
 
 .markmap-diagram__stage {

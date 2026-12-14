@@ -136,8 +136,10 @@ The `:::markmap` container renders an interactive mindmap:
 
 - Only the container form renders a mindmap. A fenced block tagged `markmap` is ordinary code.
 - Markmap is not part of the renderer bundle. The Host serves `lib/markmap.js`, the page imports it on the first map, and every later map reuses it.
-- Drag to pan, Ctrl/Cmd + wheel to zoom, click a node to fold, and use the toolbar for zoom, fit, and expand-all. A bare wheel scrolls the transcript instead of zooming the map; each Ctrl/Cmd + wheel notch zooms about 10%.
-- The map follows the chat's light/dark theme and uses Markmap's cards theme (rounded cards); headings and list items become nodes, paragraphs and code blocks become notes.
+- Drag to pan, Ctrl/Cmd + wheel to zoom, click a node to fold, and use the toolbar for zoom, fit, expand-all, and the **Level** menu that folds to a chosen depth. A bare wheel scrolls the transcript instead of zooming the map; each Ctrl/Cmd + wheel notch zooms about 10%.
+- The card header switches node shapes: Classic (underlined labels), Cards (rounded cards), and Minimal (plain text with thin gray links).
+- Fullscreen fits the map to the viewport; Escape or the close button leaves it.
+- The map follows the chat's light/dark theme and the selected node shape; headings and list items become nodes, paragraphs and code blocks become notes.
 - The container syntax and rendering are ported from `@mdit-react/markmap`.
 ## Source layout
 
