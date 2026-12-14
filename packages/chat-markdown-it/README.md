@@ -67,12 +67,14 @@ How it runs:
 `:::demo` renders a component file instead of an inline module. The file lives under the plugin's demo root — `<plugin dir>/demo/<workspace>/<demo id>/` — so it stays out of the user's project, and each demo gets a stable id:
 
 ````md
-:::demo d-1a2b3c4d
+:::demo
+d-1a2b3c4d
+:::
 ````
 
 - `demo_check`, a Host tool, creates a demo directory with a stable id and returns the id, directory, and workspace `package.json` location. Write the component there, add npm dependencies in the workspace `package.json`, install them, then call `demo_check` with that `id` and a relative `path` (for example `index.tsx`) to compile it with esbuild diagnostics.
 - The Host bundles the entry with esbuild: relative imports, npm packages from the workspace's `node_modules`, CSS imports (injected as a `<style>`), and local images (inlined as data URLs) resolve at build time. `react` and `react/jsx-runtime` always come from the page runtime; `react-dom` is rejected.
-- `:::demo <id>` resolves the id across workspace directories without relying on the message's turn or step. An absolute path under the demo root is also accepted.
+- `:::demo` with the id on its own line resolves the id across workspace directories without relying on the message's turn or step. An absolute path under the demo root is also accepted in the same position.
 - The page imports the finished ES module and mounts its default export once the row settles; a streaming row keeps the island empty.
 - The demo card's toolbar opens the entry with the operating system's default application, copies its source, and toggles a highlighted source panel.
 - `:::mermaid` containers render diagrams through a lazily served Mermaid module.

@@ -108,7 +108,7 @@ export function createDemoCheckTool(root: string): DemoCheckTool {
       + 'demo directory with a stable id and return the id, directory, and workspace package.json location. '
       + 'Write the entry there, then call demo_check with that `id` and a relative `path` to compile it and return '
       + 'esbuild diagnostics. Add npm dependencies in the workspace package.json and install them, then render '
-      + 'the demo with `:::demo <id>`.',
+      + 'the demo with a `:::demo` block and the id on its own line.',
     parameters: {
       id: {
         type: 'string',
@@ -163,13 +163,13 @@ export function createDemoCheckTool(root: string): DemoCheckTool {
             text: `Demo directory: ${value.dir}\nDemo id: ${value.id ?? '(unknown)'}\n`
               + 'Write the component there (for example index.tsx), then call demo_check with '
               + `id "${value.id ?? '<id>'}" and path "index.tsx". Npm dependencies go in the workspace package.json next to it.\n`
-              + `Render with:\n:::demo ${demoRef ?? '<id>'}\n:::`,
+              + `Render with:\n:::demo\n${demoRef ?? '<id>'}\n:::`,
           }]
         }
         return [{
           type: 'text',
           text: `Demo build succeeded.\nDemo id: ${value.id ?? '(absolute path)'}\nEntry: ${value.entry}\n`
-            + `Render with:\n:::demo ${demoRef ?? value.entry}\n:::`,
+            + `Render with:\n:::demo\n${demoRef ?? value.entry}\n:::`,
         }]
       },
     },
