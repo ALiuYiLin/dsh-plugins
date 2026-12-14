@@ -76,8 +76,11 @@ export default Demo
 
 - Use only when the user asks for an interactive React demo.
 - Use the `::: react` container only; a fenced block tagged `jsx` is ordinary code, not a component.
-- The module must end with `export default`; common hooks and JSX work without imports.
-- It mounts after the reply settles and cannot import modules or receive props.
+- **Do not write any `import` statement.** The Host injects `const React = __runtime.React`; importing or redeclaring `React` causes `Identifier 'React' has already been declared`.
+- Bare names available directly: `useState`, `useEffect`, `useLayoutEffect`, `useMemo`, `useRef`, `useCallback`, `useReducer`, `useContext`, `useId`, `useSyncExternalStore`, `useTransition`, `Fragment`, `createElement`, `createContext`, `forwardRef`, `memo`, `lazy`.
+- For any other React API use `React.xxx`, for example `React.useDeferredValue`, `React.useOptimistic`, `React.Suspense`, `React.Children`, `React.cloneElement`. Do not write `<Suspense>` without first taking `Suspense` from `React`.
+- `react-dom` is not available: no `createPortal`, `createRoot`, `flushSync`, or `useFormStatus`. Use `:::demo` only for other npm packages; it also rejects `react-dom`.
+- The module must end with `export default`; it cannot receive props and mounts only after the reply settles.
 - Do not use for a static mind map, diagram, or formula.
 
 ### Demo components

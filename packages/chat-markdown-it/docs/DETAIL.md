@@ -32,7 +32,7 @@ The `:::mermaid` container renders a diagram card. Mermaid itself is a separate 
 
 ## Live components
 
-`::: react` carries an author module; its default export renders in place once the reply settles. The module may use the common React hooks and JSX without imports, and must end with `export default`.
+`::: react` carries an author module; its default export renders in place once the reply settles. It must not contain `import` statements: the Host injects `React` plus a fixed set of common hooks and helpers, and the module must end with `export default`. Those injected names can be used bare; other React APIs must use `React.xxx`. `react-dom` APIs are not available.
 
 `::: tip` — and `info`, `warning`, `danger`, `note`, `important`, `caution`, `details` — renders as a callout card whose body is ordinary Markdown, with a localized title or one written after the name. Any other name renders as a generic card. Fenced code, including a block tagged `jsx`, remains ordinary code.
 

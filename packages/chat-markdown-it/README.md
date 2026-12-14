@@ -36,7 +36,7 @@ The replacement is a Slot cell shadow: the bundle registers the `assistant-step`
 - A file link is inert when the Chat owner supplies no `openFile`.
 ## Author components and callouts
 
-`::: react` carries an author module and renders its default export in place. The module may use the common React hooks and JSX without imports, and must end with `export default`:
+`::: react` carries an author module and renders its default export in place. It must not contain any `import` statement: the Host injects `React` and destructures a fixed set of names before compiling the body, and the module must end with `export default`:
 
 ````md
 ::: react
@@ -47,6 +47,8 @@ function Counter() {
 export default Counter
 :::
 ````
+
+These names are available directly: `useState`, `useEffect`, `useLayoutEffect`, `useMemo`, `useRef`, `useCallback`, `useReducer`, `useContext`, `useId`, `useSyncExternalStore`, `useTransition`, `Fragment`, `createElement`, `createContext`, `forwardRef`, `memo`, and `lazy`. Every other React API must go through `React.xxx` (for example `React.useDeferredValue`, `React.Suspense`, `React.Children`, `React.cloneElement`). `react-dom` is not available, so `createPortal`, `createRoot`, `flushSync`, and `useFormStatus` cannot be used; for other npm packages, use `:::demo`.
 
 Fenced code, including a block tagged `jsx`, remains ordinary code; use the `::: react` container for an author component.
 
