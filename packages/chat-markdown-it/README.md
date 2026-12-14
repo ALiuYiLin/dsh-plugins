@@ -8,7 +8,7 @@ Replaces the Chat transcript's assistant renderer with a markdown-it pipeline. E
 - Streaming replies render incrementally: all but the trailing two top-level blocks freeze as stable React elements and only the source tail re-parses on each chunk.
 - GFM tables, strikethrough, task lists, and footnotes; CJK-adjacent emphasis renders as strong text.
 - Fenced code renders through one shared fence builder: Shiki highlighting with the GitHub light and dark themes, a language label, and a copy button.
-- A fenced block tagged `jsx` is compiled by the Host half into a React component the page imports and mounts (see [Author components](#author-components)).
+- `::: react` author containers are compiled by the Host half into React components the page imports and mounts (see [Author components](#author-components)).
 - Tables carry `tabindex="0"` so an overflowing table can be scrolled from the keyboard; absolute HTTP(S) links get `target="_blank"` and `rel="noreferrer noopener"`.
 - Reasoning blocks become a disclosure row whose summary is the first line of the block.
 - Durable image blocks resolve through the Chat view's authorized image loader.
@@ -48,7 +48,7 @@ export default Counter
 :::
 ````
 
-A fenced block tagged `jsx` uses the same module contract, for when a fence reads better than a container.
+Fenced code, including a block tagged `jsx`, remains ordinary code; use the `::: react` container for an author component.
 
 `::: tip` — and `info`, `warning`, `danger`, `note`, `important`, `caution`, `details` — is a callout: its body is ordinary Markdown, rendered inside the Client half's card component with a localized title or the title written after the name (`::: tip Custom`). Any other name renders as a generic card.
 
@@ -77,16 +77,16 @@ index.tsx
 - `:::demo` accepts a path relative to the request directory (resolved from the message's turn and step) or an absolute path under the demo root.
 - The page imports the finished ES module and mounts its default export once the row settles; a streaming row keeps the island empty.
 - The demo card's toolbar opens the entry with the operating system's default application, copies its source, and toggles a highlighted source panel.
-- mermaid fences and :::mermaid containers render diagrams through a lazily served Mermaid module.
-- markmap fences and :::markmap containers render mindmaps through a lazily served Markmap module.
-- Inline/display TeX and math fences render with KaTeX, with fonts served by the Host.
+- `:::mermaid` containers render diagrams through a lazily served Mermaid module.
+- `:::markmap` containers render mindmaps through a lazily served Markmap module.
+- Inline/display TeX renders with KaTeX, with fonts served by the Host.
 - Local file links open through Chat's file opener with line suffixes, and local image destinations resolve through the authenticated file route.
 
 Demo code runs with the page's privileges, and a demo may import files and packages from its request directory.
 
 ## Math
 
-Inline `$...$`, display `$$...$$`, and a `math` fence render with KaTeX:
+Inline `$...$` and display `$$...$$` render with KaTeX. A fence tagged `math` is ordinary code:
 
 ```md
 Inline $E=mc^2$ and a display block:
@@ -97,20 +97,14 @@ $$
 ```
 
 - KaTeX is bundled into the renderer and renders synchronously, so streaming blocks keep stable identity.
+- A fence tagged `math` stays an ordinary code block; only `$...$` and `$$...$$` render as math.
 - The stylesheet is one of the document sheets; its woff2/woff/ttf faces are served by the Host from `lib/assets/katex/fonts`.
 - Math uses `trust: false` and `strict: 'ignore'`; an invalid formula renders KaTeX's error text instead of throwing.
 - KaTeX's assistive MathML output stays in the HTML for screen readers.
 
 ## Mermaid diagrams
 
-Both forms render an interactive diagram:
-
-````md
-```mermaid
-graph TD
-  A[Markdown] --> B[Chat]
-```
-````
+The `:::mermaid` container renders an interactive diagram:
 
 ````md
 :::mermaid
@@ -119,13 +113,14 @@ graph TD
 :::
 ````
 
+- Only the container form renders a diagram. A fenced block tagged `mermaid` is ordinary code, so fences keep their normal code-block meaning.
 - Mermaid is not part of the renderer bundle. The Host serves `lib/mermaid.js`, the page imports it on the first diagram, and every later diagram reuses it.
 - The diagram follows the chat's light/dark theme, renders with `securityLevel: 'strict'`, and supports Ctrl/Cmd + wheel zoom, drag to pan, reset, and a fullscreen view (Esc closes).
 - A diagram Mermaid cannot parse shows its error inside the card; the source stays visible as a fallback while loading.
 
 ## Markmap mindmaps
 
-`:::markmap` (or a `markmap` fence) renders an interactive mindmap:
+The `:::markmap` container renders an interactive mindmap:
 
 ```md
 :::markmap
@@ -139,6 +134,7 @@ graph TD
 :::
 ```
 
+- Only the container form renders a mindmap. A fenced block tagged `markmap` is ordinary code.
 - Markmap is not part of the renderer bundle. The Host serves `lib/markmap.js`, the page imports it on the first map, and every later map reuses it.
 - Drag to pan, Ctrl/Cmd + wheel to zoom, click a node to fold, and use the toolbar for zoom, fit, and expand-all. A bare wheel scrolls the transcript instead of zooming the map; each Ctrl/Cmd + wheel notch zooms about 10%.
 - The map follows the chat's light/dark theme and uses Markmap's cards theme (rounded cards); headings and list items become nodes, paragraphs and code blocks become notes.

@@ -5,13 +5,12 @@
  * The wrapper markup follows VitePress's code block: a `language-<lang>`
  * container with a copy button, a language label, and the `<pre>` body. The
  * body is Shiki output when the language is bundled, otherwise escaped text.
- * A `jsx` fence renders an island instead: the author body is kept as base64
- * for the Client half to compile and mount as a React component.
+ * Fenced blocks render as code. Mermaid, Markmap, and author components use
+ * their `:::` containers; `math` fences are ordinary code as well.
  */
 import type MarkdownIt from 'markdown-it'
 import { escapeHtml } from '../escape.ts'
 import { highlightFence } from '../highlight.ts'
-import { MARKMAP_ISLAND_KIND, MERMAID_ISLAND_KIND, REACT_ISLAND_KIND, renderIslandMarkup } from '../island-markup.ts'
 import type { MarkdownEnv } from '../env.ts'
 
 /** Localized copy-button chrome. */
@@ -31,9 +30,6 @@ export interface FenceOptions {
 
 /** Characters allowed in a fence language's class and label. */
 const LANG_PATTERN = /^[a-z0-9_+-]+$/u
-
-/** Fence language whose body the Client half compiles into a React component. */
-const ISLAND_LANG = 'jsx'
 
 /**
  * Read the fence's language word.
@@ -72,11 +68,6 @@ export function fenceLabels(env: unknown): FenceLabels {
  * @returns the wrapper markup for one fenced block.
  */
 export function renderFenceHtml(code: string, lang: string, labels: FenceLabels, options: FenceOptions = {}): string {
-  if (lang === ISLAND_LANG) return renderIslandMarkup(REACT_ISLAND_KIND, code)
-  // Trailing whitespace differs between the streaming tail and a full parse;
-  // the diagram source has no meaningful outer whitespace, so normalize it.
-  if (lang === 'mermaid') return renderIslandMarkup(MERMAID_ISLAND_KIND, JSON.stringify({ source: code.trim() }))
-  if (lang === 'markmap') return renderIslandMarkup(MARKMAP_ISLAND_KIND, JSON.stringify({ source: code.trim() }))
   const highlighted = highlightFence(code, lang)
   const body = highlighted ?? `<pre class="shiki-plain"><code>${escapeHtml(code)}</code></pre>`
   const name = lang === '' ? 'text' : lang

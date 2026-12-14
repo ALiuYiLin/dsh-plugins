@@ -20,21 +20,21 @@ Local Markdown links become file links with an optional line, opened through Cha
 
 ## Math
 
-Inline `$...$`, display `$$...$$`, and `math` fences render with KaTeX synchronously; fonts come from the Host's `lib/assets/katex/fonts`, invalid formulas show error text, and assistive MathML stays in the HTML.
+Inline `$...$` and display `$$...$$` render with KaTeX synchronously; fonts come from the Host's `lib/assets/katex/fonts`, invalid formulas show error text, and assistive MathML stays in the HTML. A fence tagged `math` is ordinary code.
 
 ## Markmap mindmaps
 
-:::markmap and markmap fences render a lazily loaded Markmap mindmap (lib/markmap.js), with pan/zoom/fold, toolbar, and light/dark theme support. The container syntax and runtime are ported from @mdit-react/markmap.
+:::markmap containers render a lazily loaded Markmap mindmap (lib/markmap.js), with pan/zoom/fold, toolbar, and light/dark theme support. A `markmap` fence is ordinary code. The container syntax and runtime are ported from @mdit-react/markmap.
 
 ## Mermaid diagrams
 
-A `mermaid` fence or `:::mermaid` container renders a diagram card. Mermaid itself is a separate ES module served by the Host and imported on the first diagram; the card follows the light/dark theme and supports zoom, pan, reset, and fullscreen. A diagram Mermaid cannot parse shows its error inside the card.
+The `:::mermaid` container renders a diagram card. Mermaid itself is a separate ES module served by the Host and imported on the first diagram; the card follows the light/dark theme and supports zoom, pan, reset, and fullscreen. A `mermaid` fence is ordinary code. A diagram Mermaid cannot parse shows its error inside the card.
 
 ## Live components
 
 `::: react` carries an author module; its default export renders in place once the reply settles. The module may use the common React hooks and JSX without imports, and must end with `export default`.
 
-`::: tip` — and `info`, `warning`, `danger`, `note`, `important`, `caution`, `details` — renders as a callout card whose body is ordinary Markdown, with a localized title or one written after the name. Any other name renders as a generic card. A fenced block tagged `jsx` uses the same author-module contract.
+`::: tip` — and `info`, `warning`, `danger`, `note`, `important`, `caution`, `details` — renders as a callout card whose body is ordinary Markdown, with a localized title or one written after the name. Any other name renders as a generic card. Fenced code, including a block tagged `jsx`, remains ordinary code.
 
 `:::demo` takes a path instead of source: the component lives under the plugin's demo root (`<plugin dir>/demo/<workspace>/<request>/`), and the Host bundles it with esbuild, so relative imports, workspace npm packages, CSS, and local images resolve at build time. `demo_check` prepares that directory and returns compile diagnostics; render the entry with `:::demo <path>`.
 
@@ -50,7 +50,7 @@ Tool rows, user messages, turn actions, feedback controls, history paging, and t
 - A streaming fenced block is re-rendered on every chunk, highlighting included.
 - Reference-style links and footnotes whose definition sits above the streaming freeze boundary show literally until the reply settles.
 - CRLF fence bodies and indented fence openings fall back to the ordinary tail parse.
-- A jsx component mounts only after the reply settles, and it cannot import modules or receive props.
+- A `::: react` component mounts only after the reply settles, and it cannot import modules or receive props.
 - Raw HTML is escaped, never rendered as markup.
 
 ## Turn it off

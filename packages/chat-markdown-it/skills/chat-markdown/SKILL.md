@@ -18,37 +18,37 @@ Only create a standalone file or exportable artifact when the user explicitly as
 
 ### Markmap mind map
 
-````markdown
-```markmap
+Use only the `:::markmap` container:
+
+:::markmap
 # Root
 ## Branch
 - leaf
-```
-````
+:::
 
 - Use for: 项目架构、目录结构、依赖关系、思维导图、知识树、方案对比、任务拆解.
 - Headings and list items become nodes; no JavaScript, no build step.
-- Prefer a `markmap` fence. `:::markmap ... :::` also works.
-- For "使用 markmap 展示 Vue 标准项目架构", output a `markmap` block whose branches are 技术栈 / 目录结构 / 数据流 / 路由 / 状态 / 构建. Do not create a Vue project.
+- A fenced block tagged `markmap` is ordinary code, not a mindmap. Do not use it for a diagram.
+- For "使用 markmap 展示 Vue 标准项目架构", output a `:::markmap` container whose branches are 技术栈 / 目录结构 / 数据流 / 路由 / 状态 / 构建. Do not create a Vue project.
 
 ### Mermaid diagrams
 
-````markdown
-```mermaid
+Use only the `:::mermaid` container:
+
+:::mermaid
 flowchart LR
   A[输入] --> B[处理] --> C[输出]
-```
-````
+:::
 
 - Use for flowcharts, sequence diagrams, state diagrams, ER diagrams, gantt charts, and architecture diagrams.
-- Prefer a `mermaid` fence. `:::mermaid ... :::` also works.
+- A fenced block tagged `mermaid` is ordinary code, not a diagram. Do not use it for a diagram.
 - No Mermaid CLI, no HTML, no screenshot.
 
 ### Math
 
 - Inline: `$E=mc^2$`
 - Display: `$$ ... $$`
-- Fence: a `math` code block.
+- A fenced block tagged `math` is ordinary code, not a formula.
 - No LaTeX build and no image export.
 
 ### Callouts
@@ -75,6 +75,7 @@ export default Demo
 ```
 
 - Use only when the user asks for an interactive React demo.
+- Use the `::: react` container only; a fenced block tagged `jsx` is ordinary code, not a component.
 - The module must end with `export default`; common hooks and JSX work without imports.
 - It mounts after the reply settles and cannot import modules or receive props.
 - Do not use for a static mind map, diagram, or formula.
@@ -90,11 +91,14 @@ export default Demo
 
 - Do not install `markmap-lib`, `markmap-view`, `markmap-cli`, `mermaid`, or `echarts` in the user's workspace for an inline diagram.
 - Do not create `markmap-build/`, `*.html`, `*.png`, or run Chrome / Playwright / jsdom for a chat rendering request.
-- Do not create a `.md` file and present it as the answer; put the `markmap` fence in the reply. Do not call `present` for an inline mind map.
+- Do not use a `mermaid` or `markmap` fence for a diagram; fenced blocks are code. Use the matching `:::` container.
+- Do not use a `jsx` fence for an author component; use the `::: react` container.
+- Do not use a `math` fence for a formula; use `$...$` or `$$...$$`.
+- Do not create a `.md` file and present it as the answer; put the `:::markmap` container in the reply. Do not call `present` for an inline mind map.
 - Do not route a chat-only Markmap or Mermaid request to `archify`, `drawio-skill`, or another standalone-artifact skill.
 - Do not call `demo_check` for a Markmap or Mermaid request.
-- Do not answer a Markmap request with only a file link; put the `markmap` block in the reply.
+- Do not answer a Markmap request with only a file link; put the `:::markmap` container in the reply.
 
 ## If the renderer is unavailable
 
-If the raw fence appears as text, the chat-markdown-it renderer is disabled. Say so and ask whether the user wants a standalone artifact; do not silently substitute a project build.
+If the raw `:::mermaid` / `:::markmap` container appears as text, the chat-markdown-it renderer is disabled. Say so and ask whether the user wants a standalone artifact; do not silently substitute a project build.

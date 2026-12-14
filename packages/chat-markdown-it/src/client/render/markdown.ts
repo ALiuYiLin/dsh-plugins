@@ -31,12 +31,11 @@ function createMarkdown(): MarkdownIt {
   applyTableTabindex(md)
   applyExternalLinks(md)
   applyImages(md)
-  // The fence renderer must exist before KaTeX installs: the math plugin wraps
-  // the current fence rule and only intercepts `math` fences.
+  // Fences are code. KaTeX still owns `$...$` and `$$...$$`; `mathFence` stays
+  // off so a fence tagged `math` goes through the ordinary code-block renderer.
   applyFenceRenderer(md)
   md.use(katex, {
-    // Display math in ```math fences, matching the built-in renderer.
-    mathFence: true,
+    mathFence: false,
     // Untrusted transcript math: no \href/\html, and a bad formula becomes
     // visible error text instead of throwing through the row.
     trust: false,
