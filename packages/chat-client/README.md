@@ -14,6 +14,7 @@ Browser-side UI and DSH integration for the chat Markdown plugin.
 - Diagram UI: Markmap node shapes, Level folding, fullscreen preview; Mermaid zoom/pan/fullscreen
 - All VitePress-derived styles scoped under `.dsh-mdit`
 - Lazy entry points: `markmap-entry`, `mermaid-entry`, `react-compiler-entry`
+- Preview entry (`@dsh-plugins/chat-client/preview`): `ChatMarkdownPreview`, the chat-markdown-it locale namespace and island runtime helper for debug tools; it renders synthetic assistant text blocks through the production `AssistantStepView`
 
 `src/index.ts` is the browser kernel entry. DSH's `dsh.client` manifest is declared by the installable `dsh-chat-markdown-it` package, not by this library.
 

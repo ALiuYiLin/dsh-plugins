@@ -25,6 +25,7 @@ export default {
     'markmap-entry': 'src/markmap-entry.ts',
     'mermaid-entry': 'src/mermaid-entry.ts',
     'react-compiler-entry': 'src/react-compiler-entry.ts',
+    preview: 'src/preview.tsx',
   },
   external,
   output: {

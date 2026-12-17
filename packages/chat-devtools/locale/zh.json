@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Chat 调试台",
+    "description": "使用 /chat-dev 把本地 Markdown 测试文件逐条交给聊天 Markdown 渲染器显示；不会调用模型。"
+  }
+}

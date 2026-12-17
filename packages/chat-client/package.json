@@ -22,6 +22,10 @@
     "./react-compiler-entry": {
       "types": "./lib/react-compiler-entry.d.ts",
       "import": "./lib/react-compiler-entry.js"
+    },
+    "./preview": {
+      "types": "./lib/preview.d.ts",
+      "import": "./lib/preview.js"
     }
   },
   "scripts": {
