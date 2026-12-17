@@ -1,6 +1,6 @@
 {
   "name": "dsh-chat-markdown-it",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Renders DeepSeek Harness assistant replies as rich technical documents with code highlighting, math, diagrams, and interactive components.",
   "license": "MIT",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "dsh-chat-devtools",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Replays Markdown fixture files through the chat Markdown renderer for deterministic UI debugging.",
   "license": "MIT",
   "type": "module",

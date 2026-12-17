@@ -1,5 +1,17 @@
 # dsh-chat-markdown-it
 
+## 0.12.0
+
+### Minor Changes
+
+- 677c862: Render `:::demo` as a static HTML site in a sandboxed iframe and move inline `:::react` TSX transpilation to the browser. Demos now build their own output at `dist/index.html` with assets under `dist/`; `demo_check` prepares/validates folders instead of bundling, and the Host keeps only static routes, lazy script serving and an ephemeral loopback-only static origin. The demo card's Open action loads the built entry on that origin in DSH's right-Sidebar Browser tab instead of the operating system default application.
+- f3352d4: `:::react` now uses standard ESM imports: authors explicitly import React and hooks. The Host validates imports, uses esbuild automatic JSX and bridges `react` / `react/jsx-runtime` to the page's existing React instance. There is no injected hook whitelist and no compatibility fallback for old import-less author components; npm packages and relative files remain `:::demo`.
+
+### Patch Changes
+
+- 2ee07eb: Declare the supported DSH range (`engines.dsh`) and eager Client loading, rewrite plugin metadata for end users with localized single-image detail pages, and correct the profile demo-root documentation.
+- 898b1fc: Split the internal implementation into focused workspace packages: `@dsh-plugins/mdit-render`, `@dsh-plugins/mdit-contracts`, `@dsh-plugins/chat-host`, and `@dsh-plugins/chat-client`. The installable DSH bundle keeps its existing package name and remains the single plugin entry.
+
 ## 0.11.0
 
 ### Minor Changes
