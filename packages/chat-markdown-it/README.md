@@ -1,5 +1,7 @@
 # markdown-it chat renderer
 
+[中文](README.zh.md)
+
 Replaces the Chat transcript's assistant renderer with a markdown-it pipeline. Every assistant row — streaming, settled, and interrupted — renders its prose and reasoning through markdown-it instead of the built-in Micromark parser and React element renderer.
 
 ## What changes
@@ -195,7 +197,6 @@ The note tells the model to render Markmap, Mermaid, KaTeX, callouts, `:::react`
 ## Contract source
 
 `packages/chat-client/src/contracts.ts` mirrors the DeepSeek Harness browser contracts this bundle reads (`conversation.chat.node` and its `assistant-step` payload) as shipped with dsh 0.3.0-rc.2. The package declares `engines.dsh: ^0.3.0-rc.2`; re-read `@deepseek-ai/dsh-client-ui-chat` and `@deepseek-ai/dsh-client-ui-slots` before widening that range.
-
 
 
 
