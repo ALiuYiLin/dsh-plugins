@@ -1,7 +1,7 @@
 {
   "name": "dsh-chat-markdown-it",
   "version": "0.11.0",
-  "description": "Renders the DeepSeek Harness Chat assistant rows with a markdown-it pipeline instead of the built-in Micromark renderer.",
+  "description": "Renders DeepSeek Harness assistant replies as rich technical documents with code highlighting, math, diagrams, and interactive components.",
   "license": "MIT",
   "type": "module",
   "main": "lib/index.js",
@@ -48,10 +48,10 @@
     }
   },
   "scripts": {
-    "build": "node scripts/build.mjs && node scripts/smoke.mjs",
+    "build": "rollup -c && node scripts/postbuild.mjs && node scripts/smoke.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "smoke": "node scripts/smoke.mjs",
-    "test": "node --test src/skill.test.ts src/host/compile.test.ts src/host/demo.test.ts src/host/server.test.ts src/client/render/file-link.test.ts src/client/render/containers.test.ts src/client/render/plugins/image.test.ts src/client/view/blocks.test.ts src/client/render/incremental.test.ts src/client/render/markdown.test.ts",
+    "test": "node --test test/skill.test.ts",
     "verify": "pnpm run typecheck && pnpm run test && pnpm run build",
     "clean": "node -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\""
   },
@@ -59,24 +59,10 @@
     "esbuild": "^0.28.2"
   },
   "devDependencies": {
-    "@markmap/parse": "^1.1.2",
-    "@markmap/render": "^1.1.2",
-    "@markmap/toolbar": "^1.1.2",
-    "@markmap/view": "^1.1.2",
-    "@mdit/plugin-footnote": "^1.3.0",
-    "@mdit/plugin-katex": "^1.2.1",
-    "@mdit/plugin-tasklist": "^1.3.1",
-    "@shikijs/langs": "^4.6.0",
-    "@shikijs/themes": "^4.6.0",
-    "@types/markdown-it": "^14.1.2",
-    "@types/react-dom": "^19.3.0",
+    "@dsh-plugins/chat-client": "workspace:*",
+    "@dsh-plugins/chat-host": "workspace:*",
     "katex": "^0.19.1",
-    "markdown-it": "^14.1.0",
-    "markdown-it-cjk-friendly": "^3.0.0",
-    "mermaid": "^11.17.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "shiki": "^4.6.0",
-    "sucrase": "^3.35.1"
+    "react-dom": "^19.3.1"
   }
 }

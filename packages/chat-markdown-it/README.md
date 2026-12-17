@@ -145,18 +145,17 @@ The `:::markmap` container renders an interactive mindmap:
 - The container syntax and rendering are ported from `@mdit-react/markmap`.
 ## Source layout
 
-`src/client/` splits by responsibility, and each test sits beside its subject:
+The code is split into focused workspace packages. Only `packages/chat-markdown-it` is the installable DSH bundle; the other packages are private libraries bundled into its `lib/` outputs.
 
-| Path | Responsibility |
+| Package | Responsibility |
 |---|---|
-| `index.ts` | Cordis browser entry: services, stylesheet, dictionaries, Slot registration |
-| `contracts.ts` | The DeepSeek Harness browser contracts this bundle reads |
-| `locale.ts` | Locale namespace and dictionaries |
-| `view/` | The assistant row: React component, block selection, row stylesheet |
-| `view/styles/` | The VitePress default theme stylesheets, scoped to `.dsh-mdit` |
-| `render/` | markdown-it pipeline, incremental streaming renderer, highlighting, and per-feature renderer rules (`render/plugins/`) |
+| `packages/mdit-contracts` | Shared island kinds, translator and compile/demo protocol types |
+| `packages/mdit-render` | markdown-it pipeline, GFM/KaTeX/Shiki, incremental streaming and render env |
+| `packages/chat-host` | Node-side Sucrase compile, esbuild demo bundling, routes and demo tool |
+| `packages/chat-client` | Browser entry, React views, island mounting, Markmap/Mermaid runtimes and styles |
+| `packages/chat-markdown-it` | DSH bundle manifest, patch, locales, docs, skill and thin Host/skill adapters |
 
-The host half, `src/index.ts`, is an empty apply that exists only so the Loader can activate the row.
+Within `chat-client`, `src/index.ts` is the Cordis browser entry, `src/contracts.ts` holds the DSH browser contracts, `src/view/` holds the assistant row and styles, and `src/view/styles/` contains the VitePress sheets. The renderer tests live beside their sources in `mdit-render`; Host compiler tests live in `chat-host`.
 
 ## Styles
 
@@ -172,7 +171,7 @@ The theme sheets under `view/styles/` come from VitePress's default theme (MIT l
 | `components/vp-code.css` | Shiki span colors follow the application's dark attribute |
 | `components/vp-doc.css` | `.vp-doc` renamed to `.dsh-mdit` |
 
-`view/styles.css` is the row's own sheet and loads last: it zeroes the site-layout offsets VitePress expects from its page shell (`--vp-layout-top-height`, `--vp-extra-scroll-margin`), adds the reasoning/image/stopped chrome and the streaming block wrappers, switches the Shiki palette with the application, and keeps the compact variant. Everything else — link color, code surfaces, inline-code chips, table stripes, custom blocks — keeps the VitePress palette defined in `vars.css`. `src/client/index.ts` installs one `<style data-plugin-css>` element per sheet in that order and removes all of them when the plugin unloads.
+`view/styles.css` is the row's own sheet and loads last: it zeroes the site-layout offsets VitePress expects from its page shell (`--vp-layout-top-height`, `--vp-extra-scroll-margin`), adds the reasoning/image/stopped chrome and the streaming block wrappers, switches the Shiki palette with the application, and keeps the compact variant. Everything else — link color, code surfaces, inline-code chips, table stripes, custom blocks — keeps the VitePress palette defined in `vars.css`. `packages/chat-client/src/index.ts` installs one `<style data-plugin-css>` element per sheet in that order and removes all of them when the plugin unloads.
 
 ## Install
 
@@ -180,7 +179,7 @@ Build the bundle, then install its directory:
 
 ```sh
 pnpm install
-pnpm --filter dsh-chat-markdown-it build
+pnpm run build
 ```
 
 In DeepSeek Harness open **Plugins** and add the local directory `packages/chat-markdown-it`, or install it through the Plugin Manager tool with that absolute directory as the target. The plugin row is `chat-markdown-it`; the npm package is `dsh-chat-markdown-it`.
@@ -195,9 +194,7 @@ The note tells the model to render Markmap, Mermaid, KaTeX, callouts, `:::react`
 
 ## Contract source
 
-`src/client/contracts.ts` mirrors the DeepSeek Harness browser contracts this bundle reads (`conversation.chat.node` and its `assistant-step` payload) as shipped with dsh 0.3.0-rc.2. The package declares `engines.dsh: ^0.3.0-rc.2`; re-read `@deepseek-ai/dsh-client-ui-chat` and `@deepseek-ai/dsh-client-ui-slots` before widening that range.
-
-
+`packages/chat-client/src/contracts.ts` mirrors the DeepSeek Harness browser contracts this bundle reads (`conversation.chat.node` and its `assistant-step` payload) as shipped with dsh 0.3.0-rc.2. The package declares `engines.dsh: ^0.3.0-rc.2`; re-read `@deepseek-ai/dsh-client-ui-chat` and `@deepseek-ai/dsh-client-ui-slots` before widening that range.
 
 
 

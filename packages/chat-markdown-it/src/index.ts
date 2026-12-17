@@ -10,11 +10,8 @@
  */
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DEMO_DIRECTORY } from './host/demo.ts'
-import { createDemoCheckTool } from './host/demo-tool.ts'
-import type { ToolsService } from './host/demo-tool.ts'
-import { registerIslandRoutes } from './host/server.ts'
-import type { HostWebServer } from './host/server.ts'
+import { DEMO_DIRECTORY, createDemoCheckTool, registerIslandRoutes } from '@dsh-plugins/chat-host'
+import type { HostWebServer, ToolsService } from '@dsh-plugins/chat-host'
 import { registerChatMarkdownSkill } from './skill.ts'
 
 /** The profile service this Host half needs: no Web page, no compile route. */

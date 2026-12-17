@@ -1,0 +1,31 @@
+{
+  "name": "@dsh-plugins/chat-host",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": ["lib"],
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "import": "./lib/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rollup -c && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test test/compile.test.ts test/demo.test.ts test/server.test.ts",
+    "clean": "node -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\""
+  },
+  "dependencies": {
+    "@dsh-plugins/mdit-contracts": "workspace:*",
+    "esbuild": "^0.28.2",
+    "sucrase": "^3.35.1"
+  },
+  "devDependencies": {
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}
