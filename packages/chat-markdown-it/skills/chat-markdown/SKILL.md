@@ -82,11 +82,11 @@ export default Demo
 - The module must end with `export default`; it cannot receive props and mounts only after the reply settles.
 - Do not use for a static mind map, diagram, or formula.
 
-### Demo components
+### Demo sites
 
-- Use `:::demo` with one entry file under the demo root when the component genuinely needs npm packages or a real bundle (for example ECharts).
-- Call `demo_check` without a path. It creates a stable demo directory and returns its `id` and `dir`; write one entry there, not a standalone project.
-- Compile with `demo_check` by passing that `id` and a relative `path` such as `index.tsx`; the same id works across later steps and turns.
+- Use `:::demo` when the result needs npm packages, a framework, or any frontend stack (for example ECharts or Ant Design). The demo is a self-contained static folder rendered in a sandboxed iframe; the plugin never compiles or bundles it.
+- Call `demo_check` without a path. It creates a stable demo directory and returns its `id` and `dir`. Build the site there with whatever toolchain you need; the folder must contain `index.html` and every asset it references (use relative URLs). There is no automatic dependency installation.
+- Validate the built entry with `demo_check` by passing that `id` and `path: "index.html"` (or another file inside the demo directory). The same id works across later steps and turns.
 - Render the result as a `:::demo` block with the id on its own line:
   ```markdown
   :::demo
@@ -95,12 +95,14 @@ export default Demo
   ```
   Do not put the id on the opening line; that line is for an optional description, and the demo path comes from the block body.
 - Do not construct a demo path yourself; do not depend on the message's turn or step.
+- Iframe pages are sandboxed without same-origin access to DSH. They can optionally post `{ type: "dsh-demo:resize", height }` and `{ type: "dsh-demo:ready" }` to the parent, and receive `{ type: "dsh-demo:theme", theme }` messages. They cannot read the parent DOM, cookies, or localStorage.
+- Use `::: react` for small inline React-only components with no npm or relative imports. Use `:::demo` for anything that needs a build, npm packages, CSS files, or another framework.
 - Do not use `demo_check` for Markmap, Mermaid, KaTeX, callouts, or plain Markdown.
 
 ## What not to do
 
 - Do not install `markmap-lib`, `markmap-view`, `markmap-cli`, `mermaid`, or `echarts` in the user's workspace for an inline diagram.
-- Do not create `markmap-build/`, `*.html`, `*.png`, or run Chrome / Playwright / jsdom for a chat rendering request.
+- Do not create `markmap-build/`, `*.html`, `*.png`, or run Chrome / Playwright / jsdom for an inline diagram request. Only a `:::demo` site may have its own `index.html` and assets.
 - Do not use a `mermaid` or `markmap` fence for a diagram; fenced blocks are code. Use the matching `:::` container.
 - Do not use a `jsx` fence for an author component; use the `::: react` container.
 - Do not use a `math` fence for a formula; use `$...$` or `$$...$$`.

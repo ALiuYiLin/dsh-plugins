@@ -56,9 +56,6 @@
     "verify": "pnpm run typecheck && pnpm run test && pnpm run build",
     "clean": "node -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\""
   },
-  "dependencies": {
-    "esbuild": "^0.28.2"
-  },
   "devDependencies": {
     "@dsh-plugins/chat-client": "workspace:*",
     "@dsh-plugins/chat-host": "workspace:*",

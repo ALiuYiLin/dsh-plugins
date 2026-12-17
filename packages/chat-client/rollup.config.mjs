@@ -1,4 +1,5 @@
 import nodeResolve from '@rollup/plugin-node-resolve'
+import commonjs from '@rollup/plugin-commonjs'
 import esbuild from 'rollup-plugin-esbuild'
 
 const external = [
@@ -23,6 +24,7 @@ export default {
     index: 'src/index.ts',
     'markmap-entry': 'src/markmap-entry.ts',
     'mermaid-entry': 'src/mermaid-entry.ts',
+    'react-compiler-entry': 'src/react-compiler-entry.ts',
   },
   external,
   output: {
@@ -34,6 +36,7 @@ export default {
   },
   plugins: [
     nodeResolve({ extensions: ['.ts', '.tsx', '.js', '.jsx', '.css'] }),
+    commonjs({ transformMixedEsModules: true }),
     cssText,
     esbuild({ target: 'es2022', tsconfig: 'tsconfig.json' }),
   ],

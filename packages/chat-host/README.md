@@ -2,19 +2,21 @@
 
 [中文](README.zh.md)
 
-Node-side compilation and demo services for the chat Markdown plugin. It compiles inline `::: react` source and bundles `::: demo` entry files; the browser only imports the resulting module URLs.
+Node-side static services for the chat Markdown plugin. Demos are plain static folders with an `index.html`; this package serves them to sandboxed iframes and serves the browser-side lazy modules. It does not compile or bundle demo sites.
 
 ## Responsibilities
 
-- `compileModule`: validates explicit React imports, transpiles TSX with esbuild automatic JSX, and wraps the result in an ESM facade whose `require` bridge reads the page React runtime
-- `buildDemo`: bundles a demo entry with esbuild, including relative imports, npm packages, CSS and local images
-- `resolveDemoEntry`: resolves stable demo ids across workspace directories, with legacy turn/step relative paths kept for compatibility
-- `createDemoId`: creates a stable `d-<hex>` id
-- `registerIslandRoutes`: registers `/dsh-markdown-it/compile`, `/demo`, `/open`, `/module/*`, Mermaid/Markmap and KaTeX font routes
-- `createDemoCheckTool`: builds the model-facing `demo_check` tool definition
-- `openWithDefaultApp` (internal): opens a demo with the operating system's default app
+- `createDemoId`: create a stable `d-<hex>` id
+- `createRequestDir`: create `<demoRoot>/<workspace>/<id>/`
+- `resolveDemoEntry` / `resolveDemoAsset`: resolve `index.html` or any asset inside a demo folder by stable id across workspaces
+- `registerIslandRoutes`:
+  - `GET /dsh-markdown-it/demo/<id>/...` — static demo files and relative assets
+  - `POST /dsh-markdown-it/open` — open the demo `index.html` with the OS default application
+  - `GET /dsh-markdown-it/mermaid.js`, `/markmap.js`, `/react-compiler.js` — lazy browser modules
+  - `GET /dsh-markdown-it/katex/fonts/...` — KaTeX fonts
+- `createDemoCheckTool`: prepare a stable demo directory and validate `index.html` exists
 
-The package is Node-only. It uses `esbuild` for TSX/JSX transformation and import analysis; `react` and `react/jsx-runtime` are the only inline imports allowed. It has no React view code. Author modules are standard ESM now: they import React and hooks explicitly, with no injected hook names.
+The package is Node-only. It no longer depends on esbuild or Sucrase; static demo files are built by the demo author's own toolchain.
 
 ## Build and tests
 
@@ -24,7 +26,7 @@ pnpm --filter @dsh-plugins/chat-host test
 pnpm --filter @dsh-plugins/chat-host build
 ```
 
-Rollup writes `lib/index.js`; type declarations are emitted to `lib/*.d.ts`. Tests live in `test/`, beside `src/`.
+Rollup writes `lib/index.js`; declarations are emitted to `lib/*.d.ts`. Tests live in `test/`, beside `src/`.
 
 ## DSH adapter
 

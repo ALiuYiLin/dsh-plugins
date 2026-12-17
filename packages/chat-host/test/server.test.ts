@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { registerIslandRoutes } from '../src/server.ts'
@@ -14,10 +14,7 @@ interface RecordedResponse {
   body: string
 }
 
-/**
- * Build a minimal ServerResponse double.
- * @returns the recorded response and the object handed to the route.
- */
+/** Build a minimal ServerResponse double. */
 function responseDouble(): { recorded: RecordedResponse; response: ServerResponse } {
   const recorded: RecordedResponse = { status: 0, headers: {}, body: '' }
   const response = {
@@ -32,13 +29,7 @@ function responseDouble(): { recorded: RecordedResponse; response: ServerRespons
   return { recorded, response }
 }
 
-/**
- * Build a request double whose body is the JSON value.
- * @param method - HTTP method.
- * @param body - JSON body text.
- * @param url - request target.
- * @returns the request double.
- */
+/** Build a request double. */
 function requestDouble(method: string, body = '', url = '/'): IncomingMessage {
   return {
     method,
@@ -49,7 +40,8 @@ function requestDouble(method: string, body = '', url = '/'): IncomingMessage {
   } as unknown as IncomingMessage
 }
 
-test('compiles one component and serves the module to the page', async () => {
+/** Build a route table and register the Host routes against it. */
+function routeTable() {
   const routes = new Map<string, Parameters<HostWebServer['register']>[0]>()
   const webServer: HostWebServer = {
     register(route) {
@@ -57,120 +49,90 @@ test('compiles one component and serves the module to the page', async () => {
       return () => {}
     },
   }
-  const dispose = registerIslandRoutes(webServer, tmpdir())
-  try {
-    const compileRoute = routes.get('/dsh-markdown-it/compile')
-    assert.ok(compileRoute)
-    const compileRequest = requestDouble('POST', JSON.stringify({ code: 'function Hello() { return <b>hello</b> }\nexport default Hello' }))
-    const compiled = responseDouble()
-    await compileRoute.handler(compileRequest, compiled.response)
-    assert.equal(compiled.recorded.status, 200)
-    const { url } = JSON.parse(compiled.recorded.body) as { url: string }
-    assert.match(url, /^\/dsh-markdown-it\/module\/.+\.js$/u)
+  return { routes, webServer }
+}
 
-    const moduleRoute = routes.get('/dsh-markdown-it/module')
-    assert.ok(moduleRoute)
-    const moduleRequest = requestDouble('GET', '', url)
-    const served = responseDouble()
-    await moduleRoute.handler(moduleRequest, served.response)
-    assert.equal(served.recorded.status, 200)
-    assert.equal(served.recorded.headers['content-type'], 'text/javascript; charset=utf-8')
-    assert.match(served.recorded.body, /__dshMarkdownIslandRuntime/u)
-    assert.match(served.recorded.body, /hello/u)
-  } finally {
-    dispose()
-  }
-})
-
-test('rejects a request without a component body', async () => {
-  const routes = new Map<string, Parameters<HostWebServer['register']>[0]>()
-  const webServer: HostWebServer = {
-    register(route) {
-      routes.set(route.path, route)
-      return () => {}
-    },
-  }
-  const dispose = registerIslandRoutes(webServer, tmpdir())
-  try {
-    const compileRoute = routes.get('/dsh-markdown-it/compile')
-    assert.ok(compileRoute)
-    const request = requestDouble('POST', JSON.stringify({ code: '   ' }))
-    const response = responseDouble()
-    await compileRoute.handler(request, response.response)
-    assert.equal(response.recorded.status, 422)
-  } finally {
-    dispose()
-  }
-})
-
-test('answers 404 for an unknown module', async () => {
-  const routes = new Map<string, Parameters<HostWebServer['register']>[0]>()
-  const webServer: HostWebServer = {
-    register(route) {
-      routes.set(route.path, route)
-      return () => {}
-    },
-  }
-  const dispose = registerIslandRoutes(webServer, tmpdir())
-  try {
-    const moduleRoute = routes.get('/dsh-markdown-it/module')
-    assert.ok(moduleRoute)
-    const request = requestDouble('GET', '', '/dsh-markdown-it/module/missing.js')
-    const response = responseDouble()
-    await moduleRoute.handler(request, response.response)
-    assert.equal(response.recorded.status, 404)
-  } finally {
-    dispose()
-  }
-})
-test('bundles a demo entry and returns its source', async () => {
+test('serves a static demo site and its relative assets', async () => {
   const root = await mkdtemp(join(tmpdir(), 'dsh-demo-route-'))
-  const dir = join(root, 'ws', 't1s1')
-  await mkdir(dir, { recursive: true })
-  await writeFile(join(dir, 'index.tsx'), 'export default function Demo() { return <b>route demo</b> }')
-  const routes = new Map<string, Parameters<HostWebServer['register']>[0]>()
-  const webServer: HostWebServer = {
-    register(route) {
-      routes.set(route.path, route)
-      return () => {}
-    },
-  }
+  const dir = join(root, 'ws', 'd-a1b2c3d4')
+  await mkdir(join(dir, 'assets'), { recursive: true })
+  await writeFile(join(dir, 'index.html'), '<!doctype html><link rel="stylesheet" href="assets/app.css"><h1>static demo</h1>')
+  await writeFile(join(dir, 'assets', 'app.css'), 'h1 { color: red }')
+  const { routes, webServer } = routeTable()
   const dispose = registerIslandRoutes(webServer, root)
   try {
-    const demoRoute = routes.get('/dsh-markdown-it/demo')
-    assert.ok(demoRoute)
-    const request = requestDouble('POST', JSON.stringify({ path: 'index.tsx', turn: 1, step: 1 }))
-    const response = responseDouble()
-    await demoRoute.handler(request, response.response)
-    assert.equal(response.recorded.status, 200)
-    const value = JSON.parse(response.recorded.body) as { url: string; source: string }
-    assert.match(value.url, /^\/dsh-markdown-it\/module\//u)
-    assert.match(value.source, /route demo/u)
+    const staticRoute = routes.get('/dsh-markdown-it/demo/')
+    assert.ok(staticRoute)
+    const html = responseDouble()
+    await staticRoute.handler(
+      requestDouble('GET', '', '/dsh-markdown-it/demo/d-a1b2c3d4/index.html'),
+      html.response,
+    )
+    assert.equal(html.recorded.status, 200)
+    assert.equal(html.recorded.headers['content-type'], 'text/html; charset=utf-8')
+    assert.equal(html.recorded.headers['x-content-type-options'], 'nosniff')
+    assert.match(html.recorded.body, /static demo/u)
+
+    const css = responseDouble()
+    await staticRoute.handler(
+      requestDouble('GET', '', '/dsh-markdown-it/demo/d-a1b2c3d4/assets/app.css'),
+      css.response,
+    )
+    assert.equal(css.recorded.status, 200)
+    assert.equal(css.recorded.headers['content-type'], 'text/css; charset=utf-8')
+    assert.match(css.recorded.body, /color: red/u)
+
+    const missing = responseDouble()
+    await staticRoute.handler(
+      requestDouble('GET', '', '/dsh-markdown-it/demo/d-a1b2c3d4/missing.js'),
+      missing.response,
+    )
+    assert.equal(missing.recorded.status, 404)
+
+    const traversal = responseDouble()
+    await staticRoute.handler(
+      requestDouble('GET', '', '/dsh-markdown-it/demo/d-a1b2c3d4/..%2Fsecret.txt'),
+      traversal.response,
+    )
+    assert.equal(traversal.recorded.status, 404)
   } finally {
     dispose()
   }
 })
-test('opens a demo entry through the injected opener', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'dsh-demo-open-'))
-  const dir = join(root, 'ws', 't1s1')
-  await mkdir(dir, { recursive: true })
-  const entry = join(dir, 'index.tsx')
-  await writeFile(entry, 'export default function Demo() { return <b>open me</b> }')
-  const opened: string[] = []
-  const routes = new Map<string, Parameters<HostWebServer['register']>[0]>()
-  const webServer: HostWebServer = {
-    register(route) {
-      routes.set(route.path, route)
-      return () => {}
-    },
+
+test('serves the browser-side React compiler module', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-react-compiler-'))
+  const script = join(root, 'react-compiler.js')
+  await writeFile(script, 'export async function compileReactModule() { return "code" }')
+  const { routes, webServer } = routeTable()
+  const dispose = registerIslandRoutes(webServer, root, { reactCompilerScript: script })
+  try {
+    const route = routes.get('/dsh-markdown-it/react-compiler.js')
+    assert.ok(route)
+    const response = responseDouble()
+    await route.handler(requestDouble('GET', '', '/dsh-markdown-it/react-compiler.js'), response.response)
+    assert.equal(response.recorded.status, 200)
+    assert.equal(response.recorded.headers['content-type'], 'text/javascript; charset=utf-8')
+    assert.match(response.recorded.body, /compileReactModule/u)
+  } finally {
+    dispose()
   }
+})
+
+test('opens a demo by stable id through the injected opener', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-demo-open-'))
+  const dir = join(root, 'ws', 'd-a1b2c3d4')
+  await mkdir(dir, { recursive: true })
+  const entry = join(dir, 'index.html')
+  await writeFile(entry, '<h1>open me</h1>')
+  const opened: string[] = []
+  const { routes, webServer } = routeTable()
   const dispose = registerIslandRoutes(webServer, root, { openPath: async path => { opened.push(path) } })
   try {
     const openRoute = routes.get('/dsh-markdown-it/open')
     assert.ok(openRoute)
-    const request = requestDouble('POST', JSON.stringify({ entry }))
     const response = responseDouble()
-    await openRoute.handler(request, response.response)
+    await openRoute.handler(requestDouble('POST', JSON.stringify({ id: 'd-a1b2c3d4' })), response.response)
     assert.equal(response.recorded.status, 200)
     assert.deepEqual(opened, [entry])
   } finally {
@@ -181,129 +143,62 @@ test('opens a demo entry through the injected opener', async () => {
 test('refuses to open a path outside the demo root', async () => {
   const root = await mkdtemp(join(tmpdir(), 'dsh-demo-open-'))
   const opened: string[] = []
-  const routes = new Map<string, Parameters<HostWebServer['register']>[0]>()
-  const webServer: HostWebServer = {
-    register(route) {
-      routes.set(route.path, route)
-      return () => {}
-    },
-  }
+  const { routes, webServer } = routeTable()
   const dispose = registerIslandRoutes(webServer, root, { openPath: async path => { opened.push(path) } })
   try {
     const openRoute = routes.get('/dsh-markdown-it/open')
     assert.ok(openRoute)
-    const request = requestDouble('POST', JSON.stringify({ entry: join(tmpdir(), 'outside.tsx') }))
     const response = responseDouble()
-    await openRoute.handler(request, response.response)
+    await openRoute.handler(
+      requestDouble('POST', JSON.stringify({ entry: join(tmpdir(), 'outside.html') })),
+      response.response,
+    )
     assert.equal(response.recorded.status, 403)
     assert.deepEqual(opened, [])
   } finally {
     dispose()
   }
 })
-test('reports an opener failure', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'dsh-demo-open-'))
-  const dir = join(root, 'ws', 't1s1')
-  await mkdir(dir, { recursive: true })
-  const entry = join(dir, 'index.tsx')
-  await writeFile(entry, 'export default function Demo() { return <b>x</b> }')
-  const routes = new Map<string, Parameters<HostWebServer['register']>[0]>()
-  const webServer: HostWebServer = {
-    register(route) {
-      routes.set(route.path, route)
-      return () => {}
-    },
-  }
-  const dispose = registerIslandRoutes(webServer, root, { openPath: async () => { throw new Error('no handler') } })
-  try {
-    const openRoute = routes.get('/dsh-markdown-it/open')
-    assert.ok(openRoute)
-    const request = requestDouble('POST', JSON.stringify({ entry }))
-    const response = responseDouble()
-    await openRoute.handler(request, response.response)
-    assert.equal(response.recorded.status, 500)
-    assert.match(response.recorded.body, /no handler/u)
-  } finally {
-    dispose()
-  }
-})
-test('serves the mermaid module', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'dsh-mermaid-'))
-  const script = join(root, 'mermaid.js')
-  await writeFile(script, 'export default { initialize() {}, render() { return Promise.resolve({ svg: "" }) } }')
-  const routes = new Map<string, Parameters<HostWebServer['register']>[0]>()
-  const webServer: HostWebServer = {
-    register(route) {
-      routes.set(route.path, route)
-      return () => {}
-    },
-  }
-  const dispose = registerIslandRoutes(webServer, root, { mermaidScript: script })
-  try {
-    const route = routes.get('/dsh-markdown-it/mermaid.js')
-    assert.ok(route)
-    const request = requestDouble('GET', '', '/dsh-markdown-it/mermaid.js')
-    const response = responseDouble()
-    await route.handler(request, response.response)
-    assert.equal(response.recorded.status, 200)
-    assert.equal(response.recorded.headers['content-type'], 'text/javascript; charset=utf-8')
-    assert.match(response.recorded.body, /initialize/u)
-  } finally {
-    dispose()
-  }
-})
-test('serves katex fonts', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'dsh-katex-'))
+
+test('serves Mermaid, Markmap and KaTeX font assets', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-assets-'))
+  const mermaid = join(root, 'mermaid.js')
+  const markmap = join(root, 'markmap.js')
   const fonts = join(root, 'fonts')
+  await writeFile(mermaid, 'export default { initialize() {} }')
+  await writeFile(markmap, 'export function renderMarkmap() {}')
   await mkdir(fonts, { recursive: true })
   await writeFile(join(fonts, 'KaTeX_Main-Regular.woff2'), 'wOF2test')
-  const routes = new Map<string, Parameters<HostWebServer['register']>[0]>()
-  const webServer: HostWebServer = {
-    register(route) {
-      routes.set(route.path, route)
-      return () => {}
-    },
-  }
-  const dispose = registerIslandRoutes(webServer, root, { katexFonts: fonts })
+  const { routes, webServer } = routeTable()
+  const dispose = registerIslandRoutes(webServer, root, { mermaidScript: mermaid, markmapScript: markmap, katexFonts: fonts })
   try {
-    const route = routes.get('/dsh-markdown-it/katex/fonts')
-    assert.ok(route)
-    const request = requestDouble('GET', '', '/dsh-markdown-it/katex/fonts/KaTeX_Main-Regular.woff2')
-    const response = responseDouble()
-    await route.handler(request, response.response)
-    assert.equal(response.recorded.status, 200)
-    assert.equal(response.recorded.headers['content-type'], 'font/woff2')
-    assert.equal(response.recorded.body, 'wOF2test')
-
-    const traversal = requestDouble('GET', '', '/dsh-markdown-it/katex/fonts/..%2Fsecret.woff2')
-    const refused = responseDouble()
-    await route.handler(traversal, refused.response)
-    assert.equal(refused.recorded.status, 404)
-  } finally {
-    dispose()
-  }
-})
-test('serves the markmap module', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'dsh-markmap-'))
-  const script = join(root, 'markmap.js')
-  await writeFile(script, 'export function renderMarkmap() {}')
-  const routes = new Map<string, Parameters<HostWebServer['register']>[0]>()
-  const webServer: HostWebServer = {
-    register(route) {
-      routes.set(route.path, route)
-      return () => {}
-    },
-  }
-  const dispose = registerIslandRoutes(webServer, root, { markmapScript: script })
-  try {
-    const route = routes.get('/dsh-markdown-it/markmap.js')
-    assert.ok(route)
-    const request = requestDouble('GET', '', '/dsh-markdown-it/markmap.js')
-    const response = responseDouble()
-    await route.handler(request, response.response)
-    assert.equal(response.recorded.status, 200)
-    assert.equal(response.recorded.headers['content-type'], 'text/javascript; charset=utf-8')
-    assert.match(response.recorded.body, /renderMarkmap/u)
+    for (const [path, pattern] of [
+      ['/dsh-markdown-it/mermaid.js', /initialize/u],
+      ['/dsh-markdown-it/markmap.js', /renderMarkmap/u],
+    ] as const) {
+      const route = routes.get(path)
+      assert.ok(route)
+      const response = responseDouble()
+      await route.handler(requestDouble('GET', '', path), response.response)
+      assert.equal(response.recorded.status, 200)
+      assert.equal(response.recorded.headers['content-type'], 'text/javascript; charset=utf-8')
+      assert.match(response.recorded.body, pattern)
+    }
+    const fontRoute = routes.get('/dsh-markdown-it/katex/fonts')
+    assert.ok(fontRoute)
+    const font = responseDouble()
+    await fontRoute.handler(
+      requestDouble('GET', '', '/dsh-markdown-it/katex/fonts/KaTeX_Main-Regular.woff2'),
+      font.response,
+    )
+    assert.equal(font.recorded.status, 200)
+    assert.equal(font.recorded.headers['content-type'], 'font/woff2')
+    const traversal = responseDouble()
+    await fontRoute.handler(
+      requestDouble('GET', '', '/dsh-markdown-it/katex/fonts/..%2Fsecret.woff2'),
+      traversal.response,
+    )
+    assert.equal(traversal.recorded.status, 404)
   } finally {
     dispose()
   }

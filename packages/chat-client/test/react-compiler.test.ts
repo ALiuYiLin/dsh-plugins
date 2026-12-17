@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import * as React from 'react'
 import * as jsxRuntime from 'react/jsx-runtime'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { compileModule } from '../src/compile.ts'
+import { compileReactModule } from '../src/react-compiler.ts'
 
 /** Install the same runtime the Client half exposes to compiled modules. */
 function installRuntime(): void {
@@ -20,7 +20,7 @@ async function load(code: string): Promise<{ default: React.ComponentType }> {
 
 test('compiles explicit React imports, hooks, automatic JSX and the default export', async () => {
   installRuntime()
-  const code = await compileModule([
+  const code = await compileReactModule([
     'import React, { useState } from "react"',
     'function Counter() {',
     '  const [count] = useState(0)',
@@ -38,7 +38,7 @@ test('compiles explicit React imports, hooks, automatic JSX and the default expo
 
 test('allows React APIs outside the old injected list', async () => {
   installRuntime()
-  const code = await compileModule([
+  const code = await compileReactModule([
     'import { useDeferredValue, useMemo } from "react"',
     'function Label() {',
     '  const value = useDeferredValue("ready")',
@@ -53,7 +53,7 @@ test('allows React APIs outside the old injected list', async () => {
 
 test('allows namespace imports from react', async () => {
   installRuntime()
-  const code = await compileModule([
+  const code = await compileReactModule([
     'import * as React from "react"',
     'function Label() {',
     '  const [value] = React.useState("ok")',
@@ -67,34 +67,34 @@ test('allows namespace imports from react', async () => {
 
 test('rejects a module without a default export', async () => {
   await assert.rejects(
-    () => compileModule('import React from "react"\nfunction Counter() { return <b>x</b> }'),
+    () => compileReactModule('import React from "react"\nfunction Counter() { return <b>x</b> }'),
     /export default/u,
   )
 })
 
 test('rejects invalid component source', async () => {
   await assert.rejects(
-    () => compileModule('export default function Broken() { return <div> }'),
+    () => compileReactModule('export default function Broken() { return <div> }'),
   )
 })
 
 test('rejects react-dom imports', async () => {
   await assert.rejects(
-    () => compileModule('import { createPortal } from "react-dom"\nexport default function A() { return null }'),
+    () => compileReactModule('import { createPortal } from "react-dom"\nexport default function A() { return null }'),
     /react-dom.*:::demo/u,
   )
 })
 
 test('rejects npm package imports', async () => {
   await assert.rejects(
-    () => compileModule('import * as echarts from "echarts"\nexport default function A() { return null }'),
+    () => compileReactModule('import * as echarts from "echarts"\nexport default function A() { return null }'),
     /echarts.*:::demo/u,
   )
 })
 
 test('rejects dynamic imports', async () => {
   await assert.rejects(
-    () => compileModule('const load = () => import("echarts")\nexport default function A() { return null }'),
+    () => compileReactModule('const load = () => import("echarts")\nexport default function A() { return null }'),
     /dynamic imports/u,
   )
 })

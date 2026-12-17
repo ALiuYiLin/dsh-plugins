@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Chat Markdown 聊天排版",
-    "description": "让聊天窗口里的助手回复像技术文档一样易读：标题、表格、任务列表、带复制按钮的代码高亮、KaTeX 公式、Mermaid 流程图、Markmap 思维导图和可交互的 React 组件。直接在对话里描述你想要的图表或演示；普通代码块只展示代码，:::mermaid、:::markmap 和 ::: react 容器才会渲染对应内容。插件只改变助手回复，工具调用、用户消息和操作按钮保持不变。原始 HTML 会被转义；React 和演示组件在回复完成后以页面权限运行。禁用插件即可恢复原生渲染。",
+    "description": "让聊天窗口里的助手回复像技术文档一样易读：标题、表格、任务列表、带复制按钮的代码高亮、KaTeX 公式、Mermaid 流程图、Markmap 思维导图和可交互的 React 组件。直接在对话里描述你想要的图表、交互组件或演示；普通代码块只展示代码，:::mermaid、:::markmap、::: react 和 :::demo 容器才会渲染对应内容。:::demo 站点从 profile 目录提供，并显示在 sandbox iframe 中，可以使用任意前端技术栈。插件只改变助手回复，工具调用、用户消息和操作按钮保持不变。原始 HTML 会被转义；内联 React 组件在回复完成后以页面权限运行。禁用插件即可恢复原生渲染。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

@@ -119,7 +119,7 @@ Chat Markdown It 关注的是“读”的体验：让助手回复像一篇排好
 
 **复杂图表**
 
-需要真实第三方库（例如 ECharts）的图表，可以用 `:::demo` 交给插件加载和运行，不需要把依赖装进你的项目。
+需要真实第三方库（例如 ECharts、Ant Design）的演示，可以用 `:::demo` 在隔离的预览框里加载一个静态站点，不需要把依赖装进你的项目。
 
 **文件与图片**
 
@@ -211,7 +211,7 @@ $$
 
 **安全提醒**
 
-Markdown 里的原始 HTML 会被转义，不会直接当标签执行。只有显式写出的 `:::` 容器才会触发对应渲染；其中 `react` 和 `demo` 会执行代码，拥有页面的权限。只在你信任内容来源时使用。
+Markdown 里的原始 HTML 会被转义，不会直接当标签执行。只有显式写出的 `:::` 容器才会触发对应渲染；其中 `react` 组件以页面权限运行，`demo` 站点在隔离的 sandbox iframe 中运行，不能访问父页面 DOM、Cookie 或 localStorage，但仍可发起网络请求。请只在你信任内容来源时使用。
 
 源码与完整说明：<https://github.com/ALiuYiLin/dsh-plugins/tree/master/packages/chat-markdown-it>
 :::

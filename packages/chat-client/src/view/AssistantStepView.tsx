@@ -77,6 +77,7 @@ export const AssistantStepView = memo(function AssistantStepView({
       viewSource: t?.('demo.viewSource') ?? 'View source',
       hideSource: t?.('demo.hideSource') ?? 'Hide source',
       collapse: t?.('demo.collapse') ?? 'Collapse code',
+      frameTitle: t?.('demo.frameTitle') ?? 'Interactive demo',
     },
   }), [copy, t, cwd, data.turn, data.step])
   const running = data.status === 'running'
@@ -289,7 +290,6 @@ function formatUnknown(value: unknown, label: string): string {
     return label
   }
 }
-
 
 
 

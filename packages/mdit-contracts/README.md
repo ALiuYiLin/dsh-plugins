@@ -8,9 +8,8 @@ Shared types and constants for the `dsh-chat-markdown-it` workspace. This packag
 
 - Island kinds: `REACT_ISLAND_KIND`, `DEMO_ISLAND_KIND`, `MERMAID_ISLAND_KIND`, `MARKMAP_ISLAND_KIND`
 - `IslandKind`
+- `ISLAND_RUNTIME_GLOBAL`, the global object the page uses to expose React to inline modules
 - `Translate`, the locale function used by the renderer
-- Compile protocol: `CompileRequest`, `CompileResponse`
-- Demo protocol: `DemoRequest`, `DemoResponse`
 
 These contracts are the boundary between `mdit-render`, `chat-host`, and `chat-client`. Keep changes backward compatible within the same major protocol version.
 

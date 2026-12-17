@@ -1,19 +1,19 @@
 /**
- * Node-side surface for the chat renderer. Hosts compile inline `::: react`
- * modules, bundle `::: demo` files, and serve the resulting modules over HTTP.
+ * Node-side static services for the chat Markdown plugin: demo site lookup,
+ * static-file routes, the demo_check tool, and Mermaid/Markmap/compiler scripts.
  */
-export { compileModule, ISLAND_RUNTIME_GLOBAL } from './compile.ts'
 export {
-  buildDemo,
   createDemoId,
   createRequestDir,
   DEMO_DIRECTORY,
+  DEMO_ENTRY,
   isDemoId,
-  requestId,
+  resolveDemoAsset,
   resolveDemoEntry,
+  workspaceName,
 } from './demo.ts'
-export type { DemoBuild, DemoDiagnostic, DemoLookup } from './demo.ts'
+export type { DemoLookup } from './demo.ts'
 export { createDemoCheckTool } from './demo-tool.ts'
-export type { DemoCheckTool, DemoCheckValue, ToolsService } from './demo-tool.ts'
+export type { DemoCheckError, DemoCheckTool, DemoCheckValue, ToolsService } from './demo-tool.ts'
 export { registerIslandRoutes } from './server.ts'
 export type { HostRouteOptions, HostWebServer } from './server.ts'

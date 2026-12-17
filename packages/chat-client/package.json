@@ -18,12 +18,16 @@
     "./mermaid-entry": {
       "types": "./lib/mermaid-entry.d.ts",
       "import": "./lib/mermaid-entry.js"
+    },
+    "./react-compiler-entry": {
+      "types": "./lib/react-compiler-entry.d.ts",
+      "import": "./lib/react-compiler-entry.js"
     }
   },
   "scripts": {
     "build": "rollup -c && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --test test/blocks.test.ts",
+    "test": "node --test test/blocks.test.ts test/react-compiler.test.ts",
     "clean": "node -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\""
   },
   "dependencies": {
@@ -36,7 +40,8 @@
     "katex": "^0.19.1",
     "mermaid": "^11.17.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "sucrase": "^3.35.1"
   },
   "devDependencies": {
     "@types/react-dom": "^19.3.0"

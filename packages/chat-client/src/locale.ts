@@ -49,6 +49,7 @@ export const en: Record<string, string> = {
   'demo.viewSource': 'View source',
   'demo.hideSource': 'Hide source',
   'demo.collapse': 'Collapse code',
+  'demo.frameTitle': 'Interactive demo',
 }
 
 /** Chinese chrome of the rendered row. */
@@ -92,8 +93,8 @@ export const zh: Record<string, string> = {
   'demo.viewSource': '查看源码',
   'demo.hideSource': '隐藏源码',
   'demo.collapse': '收起代码',
+  'demo.frameTitle': '交互演示',
 }
-
 
 
 

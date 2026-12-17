@@ -33,6 +33,30 @@
   background: var(--vp-c-bg-soft);
 }
 
+.demo-block__showcase--frame {
+  position: relative;
+  padding: 0;
+  background: var(--vp-c-bg);
+}
+
+.demo-block__frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+}
+
+.demo-block__frame-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  color: var(--vp-c-text-3);
+  font-size: 0.875rem;
+}
+
 .demo-block__toolbar {
   display: flex;
   justify-content: flex-end;
@@ -132,6 +156,5 @@
 }
 
 }
-
 
 

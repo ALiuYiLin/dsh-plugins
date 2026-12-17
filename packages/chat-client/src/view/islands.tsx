@@ -15,6 +15,7 @@ import * as ReactRuntime from 'react'
 import * as jsxRuntime from 'react/jsx-runtime'
 import {
   DEMO_ISLAND_KIND,
+  ISLAND_RUNTIME_GLOBAL,
   MARKMAP_ISLAND_KIND,
   MERMAID_ISLAND_KIND,
   REACT_ISLAND_KIND,
@@ -29,9 +30,7 @@ import { demoLabel } from '@dsh-plugins/mdit-render'
 import type { DemoLabels } from './DemoShell.tsx'
 
 /** Global the compiled modules read React from. */
-const RUNTIME_GLOBAL = '__dshMarkdownIslandRuntime'
-/** Host route that compiles one author module. */
-const COMPILE_URL = '/dsh-markdown-it/compile'
+const RUNTIME_GLOBAL = ISLAND_RUNTIME_GLOBAL
 const ISLAND_SELECTOR = '[data-dsh-island]'
 const BODY_SELECTOR = '[data-dsh-island-body]'
 const SOURCE_SELECTOR = 'script[data-dsh-island-source]'
@@ -40,8 +39,8 @@ const REACT_KIND = REACT_ISLAND_KIND
 const DEMO_KIND = DEMO_ISLAND_KIND
 const MERMAID_KIND = MERMAID_ISLAND_KIND
 const MARKMAP_KIND = MARKMAP_ISLAND_KIND
-/** Host route that bundles one demo entry. */
-const DEMO_URL = '/dsh-markdown-it/demo'
+/** Host route for the lazy browser-side TSX transpiler. */
+const REACT_COMPILER_URL = '/dsh-markdown-it/react-compiler.js'
 
 /**
  * Install the React value compiled modules resolve at load time.
@@ -62,29 +61,28 @@ function decodeSource(encoded: string): string {
   return new TextDecoder().decode(bytes)
 }
 
-/**
- * Ask the Host to compile one author module.
- * @param code - author module source ending in `export default`.
- * @returns the URL of the compiled module.
- */
-async function compile(code: string): Promise<string> {
-  const response = await fetch(COMPILE_URL, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ code }),
-  })
-  const value: unknown = await response.json().catch(() => undefined)
-  if (!response.ok) {
-    const detail = (value as { error?: unknown } | undefined)?.error
-    throw new Error(typeof detail === 'string' ? detail : `compile failed (${String(response.status)})`)
-  }
-  const url = (value as { url?: unknown } | null)?.url
-  if (typeof url !== 'string') throw new Error('compile response has no url')
-  return url
-}
-
 // Kept behind a Function so the bundler leaves the runtime URL dynamic.
 const dynamicImport = new Function('url', 'return import(url)') as (url: string) => Promise<unknown>
+
+/** One browser transpiler used for inline `::: react` modules. */
+interface ReactCompiler {
+  compileReactModule(source: string): Promise<string>
+}
+
+let reactCompilerLoader: Promise<ReactCompiler> | undefined
+
+/**
+ * Load the lazy browser-side TSX transpiler from the Host.
+ * @returns the compiler API.
+ */
+function loadReactCompiler(): Promise<ReactCompiler> {
+  reactCompilerLoader ??= dynamicImport(REACT_COMPILER_URL).then(module => {
+    const compile = (module as { compileReactModule?: ReactCompiler['compileReactModule'] }).compileReactModule
+    if (typeof compile !== 'function') throw new Error('react compiler module has no compileReactModule export')
+    return { compileReactModule: compile }
+  })
+  return reactCompilerLoader
+}
 
 /** One demo island's payload. */
 interface DemoPayload {
@@ -92,33 +90,6 @@ interface DemoPayload {
   readonly request?: { readonly turn?: number; readonly step?: number } | undefined
   readonly description: string
   readonly labels: DemoLabels
-}
-
-/**
- * Ask the Host to bundle one demo entry.
- * @param payload - entry path plus the request identity for relative paths.
- * @returns the URL of the bundled module.
- */
-async function compileDemo(payload: DemoPayload): Promise<{ url: string; source: string; entry: string }> {
-  const body: { path: string; turn?: number; step?: number } = { path: payload.path }
-  if (payload.request?.turn !== undefined) body.turn = payload.request.turn
-  if (payload.request?.step !== undefined) body.step = payload.request.step
-  const response = await fetch(DEMO_URL, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  const value: unknown = await response.json().catch(() => undefined)
-  if (!response.ok) {
-    const errors = (value as { errors?: unknown } | null)?.errors
-    const first = Array.isArray(errors) ? (errors[0] as { text?: unknown } | undefined)?.text : undefined
-    throw new Error(typeof first === 'string' ? first : `demo failed (${String(response.status)})`)
-  }
-  const url = (value as { url?: unknown } | null)?.url
-  if (typeof url !== 'string') throw new Error('demo response has no url')
-  const source = (value as { source?: unknown } | null)?.source
-  const entry = (value as { entry?: unknown } | null)?.entry
-  return { url, source: typeof source === 'string' ? source : '', entry: typeof entry === 'string' ? entry : '' }
 }
 
 /**
@@ -156,6 +127,7 @@ function parseDemoPayload(source: string): DemoPayload {
       viewSource: labelOf(labelRecord, 'viewSource'),
       hideSource: labelOf(labelRecord, 'hideSource'),
       collapse: labelOf(labelRecord, 'collapse'),
+      frameTitle: labelOf(labelRecord, 'frameTitle'),
     },
     ...(request === null || request === undefined ? {} : {
       request: {
@@ -311,25 +283,18 @@ export function mountIslands(container: HTMLElement): () => void {
             const payload = parseDemoPayload(decodeSource(encoded))
             if (payload.path.trim() === '') throw new Error('demo path is empty')
             showLoading(target, payload.labels.loading)
-            const { url, source, entry } = await compileDemo(payload)
-            const loaded = await dynamicImport(url) as { default?: ComponentType }
             if (disposed) return
-            const Component = loaded.default
-            if (Component === undefined) throw new Error('demo module has no default component')
             const root = createRoot(target)
             roots.push(root)
             root.render(createElement(
               IslandBoundary,
               null,
               createElement(DemoShell, {
-                source,
-                entry,
+                id: payload.path,
                 descriptionHtml: payload.description,
                 labels: payload.labels,
-                children: createElement(Component),
               }),
             ))
-            scheduleScan(target)
           } else if (kind === MERMAID_KIND) {
             const payload = parseMermaidPayload(decodeSource(encoded))
             const root = createRoot(target)
@@ -349,14 +314,20 @@ export function mountIslands(container: HTMLElement): () => void {
               createElement(MarkmapDiagram, { source: payload.source, labels: markmapLabels() }),
             ))
           } else if (kind === REACT_KIND) {
-            const url = await compile(decodeSource(encoded))
-            const loaded = await dynamicImport(url) as { default?: ComponentType }
-            if (disposed) return
-            const Component = loaded.default
-            if (Component === undefined) throw new Error('compiled module has no component')
-            const root = createRoot(target)
-            roots.push(root)
-            root.render(createElement(IslandBoundary, null, createElement(Component)))
+            const compiler = await loadReactCompiler()
+            const code = await compiler.compileReactModule(decodeSource(encoded))
+            const url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))
+            try {
+              const loaded = await dynamicImport(url) as { default?: ComponentType }
+              if (disposed) return
+              const Component = loaded.default
+              if (Component === undefined) throw new Error('compiled module has no component')
+              const root = createRoot(target)
+              roots.push(root)
+              root.render(createElement(IslandBoundary, null, createElement(Component)))
+            } finally {
+              URL.revokeObjectURL(url)
+            }
           } else {
             const payload = parseContainerPayload(decodeSource(encoded))
             if (disposed) return
@@ -395,6 +366,3 @@ export function mountIslands(container: HTMLElement): () => void {
     for (const root of roots) root.unmount()
   }
 }
-
-
-

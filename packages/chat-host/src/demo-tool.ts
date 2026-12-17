@@ -1,14 +1,13 @@
 /**
- * `demo_check`: the model-facing compile check for demo components.
+ * `demo_check`: prepare or validate a static demo site.
  *
- * The tool creates the request directory, accepts an optional entry path, and
- * returns the directory plus esbuild diagnostics. The model writes files under
- * the returned directory, retries the check until it passes, then renders the
- * entry with `:::demo <path>`.
+ * A demo is a folder with `index.html` (and any built assets). This tool never
+ * compiles or bundles it. Without `path` it creates a stable demo directory;
+ * with `id` and `path` it checks that the requested file exists.
  */
-import { basename, dirname, isAbsolute, relative, resolve } from 'node:path'
-import { buildDemo, createDemoId, createRequestDir, isDemoId, requestId, workspaceName } from './demo.ts'
-import type { DemoDiagnostic } from './demo.ts'
+import { isAbsolute, relative, resolve } from 'node:path'
+import { stat } from 'node:fs/promises'
+import { createDemoId, createRequestDir, isDemoId, workspaceName } from './demo.ts'
 
 /** The Host tools service subset this tool registers through. */
 export interface ToolsService {
@@ -22,13 +21,18 @@ interface ParameterSchema {
   readonly description?: string
 }
 
+/** One validation error. */
+export interface DemoCheckError {
+  readonly text: string
+}
+
 /** Result the tool returns to the model. */
 export interface DemoCheckValue {
   readonly ok: boolean
   readonly dir: string
   readonly id?: string
   readonly entry?: string
-  readonly errors: readonly DemoDiagnostic[]
+  readonly errors: readonly DemoCheckError[]
 }
 
 /** The tool definition this plugin registers. */
@@ -47,14 +51,10 @@ export interface DemoCheckTool {
 /** Session facts the tool reads from its execution context. */
 interface SessionFacts {
   readonly cwd?: string
-  readonly turn?: number
-  readonly step?: number
 }
 
 /**
- * Read the session working directory and the current step from the execution
- * context. The step is the last `step/start` event, which is the step the
- * eventual assistant message carries.
+ * Read the session working directory from the execution context.
  * @param exec - tool execution context.
  * @returns whatever the context exposes.
  */
@@ -64,25 +64,8 @@ function sessionFacts(exec: unknown): SessionFacts {
   if (typeof agent !== 'object' || agent === null) return {}
   const session = (agent as { session?: unknown }).session
   if (typeof session !== 'object' || session === null) return {}
-  const record = session as {
-    readonly header?: { readonly cwd?: unknown } | undefined
-    readonly snapshotEvents?: () => readonly { readonly type?: unknown; readonly data?: unknown }[]
-  }
-  const cwd = typeof record.header?.cwd === 'string' ? record.header.cwd : undefined
-  let turn: number | undefined
-  let step: number | undefined
-  const events = record.snapshotEvents?.() ?? []
-  for (let index = events.length - 1; index >= 0; index -= 1) {
-    const event = events[index]
-    if (event?.type !== 'step/start') continue
-    const data = event.data as { readonly turn?: unknown; readonly step?: unknown } | undefined
-    if (typeof data?.turn === 'number' && typeof data.step === 'number') {
-      turn = data.turn
-      step = data.step
-    }
-    break
-  }
-  return { ...(cwd === undefined ? {} : { cwd }), ...(turn === undefined ? {} : { turn }), ...(step === undefined ? {} : { step }) }
+  const record = session as { readonly header?: { readonly cwd?: unknown } | undefined }
+  return typeof record.header?.cwd === 'string' ? { cwd: record.header.cwd } : {}
 }
 
 /**
@@ -104,19 +87,19 @@ function isInside(root: string, candidate: string): boolean {
 export function createDemoCheckTool(root: string): DemoCheckTool {
   return {
     name: 'demo_check',
-    description: 'Prepare or compile a demo component for the conversation. Without `path`, create a '
-      + 'demo directory with a stable id and return the id, directory, and workspace package.json location. '
-      + 'Write the entry there, then call demo_check with that `id` and a relative `path` to compile it and return '
-      + 'esbuild diagnostics. Add npm dependencies in the workspace package.json and install them, then render '
-      + 'the demo with a `:::demo` block and the id on its own line.',
+    description: 'Prepare or validate a static demo site for the conversation. Without `path`, create a demo '
+      + 'directory with a stable id and return its id and path. Build any frontend stack there so it has an '
+      + '`index.html` entry (plus any assets), then call demo_check with that `id` and a relative `path` to '
+      + 'verify the entry exists. Render the site with a `:::demo` block and the id on its own line. The plugin '
+      + 'does not compile, bundle, or install dependencies for the demo.',
     parameters: {
       id: {
         type: 'string',
-        description: 'Stable demo id returned by the prepare call. Required for a relative `path`; absolute paths may omit it.',
+        description: 'Stable demo id returned by the prepare call; required when `path` is given.',
       },
       path: {
         type: 'string',
-        description: 'Entry path: absolute under the demo root, or a file inside the demo id directory (for example `index.tsx`). Omit to only prepare or retrieve the directory.',
+        description: 'File inside the demo directory to verify, usually `index.html`. Omit to prepare the directory.',
       },
     },
     output: {
@@ -135,41 +118,31 @@ export function createDemoCheckTool(root: string): DemoCheckTool {
               type: 'object',
               additionalProperties: false,
               required: ['text'],
-              properties: {
-                text: { type: 'string' },
-                file: { type: 'string' },
-                line: { type: 'integer' },
-                column: { type: 'integer' },
-              },
+              properties: { text: { type: 'string' } },
             },
           },
         },
       },
       render: (_args, value) => {
         if (!value.ok) {
-          const lines = value.errors.map(error => {
-            const at = error.file === undefined ? '' : ` (${error.file}${error.line === undefined ? '' : `:${String(error.line)}`})`
-            return `- ${error.text}${at}`
-          })
+          const lines = value.errors.map(error => `- ${error.text}`)
           const id = value.id === undefined ? '' : `\nDemo id: ${value.id}`
-          return [{ type: 'text', text: `Demo build failed.${id}\nDirectory: ${value.dir}\n${lines.join('\n')}` }]
+          return [{ type: 'text', text: `Demo check failed.${id}\nDirectory: ${value.dir}\n${lines.join('\n')}` }]
         }
-        const demoRef = value.id !== undefined && isDemoId(value.id)
-          ? value.id
-          : value.entry
+        const demoRef = value.id
         if (value.entry === undefined) {
           return [{
             type: 'text',
             text: `Demo directory: ${value.dir}\nDemo id: ${value.id ?? '(unknown)'}\n`
-              + 'Write the component there (for example index.tsx), then call demo_check with '
-              + `id "${value.id ?? '<id>'}" and path "index.tsx". Npm dependencies go in the workspace package.json next to it.\n`
+              + 'Build your site there. The folder must contain index.html (plus any assets it references). '
+              + 'Use your own toolchain if needed; the plugin serves the built folder as-is and does not bundle it.\n'
               + `Render with:\n:::demo\n${demoRef ?? '<id>'}\n:::`,
           }]
         }
         return [{
           type: 'text',
-          text: `Demo build succeeded.\nDemo id: ${value.id ?? '(absolute path)'}\nEntry: ${value.entry}\n`
-            + `Render with:\n:::demo\n${demoRef ?? value.entry}\n:::`,
+          text: `Demo ready.\nDemo id: ${value.id ?? '(unknown)'}\nEntry: ${value.entry}\n`
+            + `Render with:\n:::demo\n${demoRef ?? value.id ?? '<id>'}\n:::`,
         }]
       },
     },
@@ -180,7 +153,6 @@ export function createDemoCheckTool(root: string): DemoCheckTool {
       const workspace = workspaceName(facts.cwd)
       const rootPath = resolve(root)
 
-      // A supplied id makes the directory stable across every later step.
       if (idArg !== '') {
         if (!isDemoId(idArg)) {
           return { ok: false, dir: rootPath, id: idArg, errors: [{ text: `invalid demo id: ${idArg}` }] }
@@ -189,52 +161,25 @@ export function createDemoCheckTool(root: string): DemoCheckTool {
         if (requested === '') return { ok: true, dir, id: idArg, errors: [] }
         const entry = resolve(dir, requested)
         if (!isInside(dir, entry)) {
-          return { ok: false, dir, id: idArg, entry, errors: [{ text: `demo entry escapes the demo directory: ${requested}` }] }
+          return { ok: false, dir, id: idArg, entry, errors: [{ text: `demo file escapes the demo directory: ${requested}` }] }
         }
-        const built = await buildDemo(entry)
-        return built.ok
-          ? { ok: true, dir, id: idArg, entry, errors: [] }
-          : { ok: false, dir, id: idArg, entry, errors: built.errors }
+        try {
+          const info = await stat(entry)
+          if (!info.isFile()) throw new Error('not a file')
+        } catch {
+          return { ok: false, dir, id: idArg, entry, errors: [{ text: `demo file not found: ${requested}. Build the site first so index.html exists.` }] }
+        }
+        return { ok: true, dir, id: idArg, entry, errors: [] }
       }
 
-      // An absolute entry is also stable across steps; infer its demo id from
-      // the directory so the render advice can still point at a short id.
-      if (requested !== '' && isAbsolute(requested)) {
-        const entry = resolve(requested)
-        if (!isInside(rootPath, entry)) {
-          return { ok: false, dir: dirname(entry), entry, errors: [{ text: `demo entry escapes the demo root: ${requested}` }] }
-        }
-        const id = basename(dirname(entry))
-        const built = await buildDemo(entry)
-        return built.ok
-          ? { ok: true, dir: dirname(entry), id, entry, errors: [] }
-          : { ok: false, dir: dirname(entry), id, entry, errors: built.errors }
-      }
-
-      // Backward compatibility for an old relative call: use the request id,
-      // but the result still points at an absolute entry for rendering.
       if (requested !== '') {
-        const fallback = facts.turn !== undefined && facts.step !== undefined
-          ? requestId(facts.turn, facts.step)
-          : createDemoId()
-        const dir = await createRequestDir(root, workspace, fallback)
-        const entry = resolve(dir, requested)
-        if (!isInside(dir, entry)) {
-          return { ok: false, dir, id: fallback, errors: [{ text: `demo entry escapes the demo directory: ${requested}` }] }
-        }
-        const built = await buildDemo(entry)
-        return built.ok
-          ? { ok: true, dir, id: fallback, entry, errors: [] }
-          : { ok: false, dir, id: fallback, entry, errors: built.errors }
+        return { ok: false, dir: rootPath, errors: [{ text: 'demo_check requires an id when path is provided' }] }
       }
 
       const id = createDemoId()
       const dir = await createRequestDir(root, workspace, id)
       return { ok: true, dir, id, errors: [] }
     },
-    presentCall: args => ({ card: 'generic', title: 'Check demo component', kind: 'other', rawInput: args }),
+    presentCall: args => ({ card: 'generic', title: 'Check demo site', kind: 'other', rawInput: args }),
   }
 }
-
-
-

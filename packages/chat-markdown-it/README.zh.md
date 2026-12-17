@@ -10,7 +10,7 @@
 - 流式回复增量渲染：除末尾两个顶层块外，其余块冻结为稳定的 React 元素，只在每个 chunk 到来时重新解析尾部。
 - 支持 GFM 表格、删除线、任务列表、脚注；CJK 相邻强调会正确渲染为强调文本。
 - 代码围栏走统一围栏构建器：Shiki 高亮、GitHub 浅色/深色主题、语言标签和复制按钮。
-- `::: react` 作者容器由 Host 侧编译成 React 组件，页面导入并挂载（见[作者组件](#作者组件与提示块)）。
+- `::: react` 作者容器由浏览器端懒加载的转译器处理，并挂载为 React 组件（见[作者组件](#作者组件与提示块)）。
 - 表格带 `tabindex="0"`，溢出时可用键盘滚动；绝对 HTTP(S) 链接带 `target="_blank"` 和 `rel="noreferrer noopener"`。
 - 思考块变成折叠行，摘要取块的第一行。
 - 持久图片块通过 Chat 视图的授权图片加载器解析。
@@ -28,7 +28,7 @@
 - 流式围栏的正文在每个 chunk 都会重建，包括高亮；冻结的正文块仍只重新解析尾部。
 - 引用式链接和脚注需全文解析，所以定义位于流式冻结边界上方时，在回复结束前会显示为字面量，结束后由完整渲染替换。
 - CRLF 围栏正文或缩进的围栏起始行会退回普通尾部解析，而不是围栏快路径。
-- 作者组件只能 import `react` 和 `react/jsx-runtime`；npm 包和相对文件请使用 `:::demo`。它不能接收 props，每个结束的回复行会单独编译自己的模块。
+- 作者组件只能 import `react` 和 `react/jsx-runtime`；npm 包和相对文件请使用 `:::demo`。它不能接收 props，每个结束的回复行会在浏览器里单独转译自己的模块。
 
 ## 本地文件和图片
 
@@ -52,7 +52,7 @@ export default Counter
 :::
 ````
 
-Host 使用 esbuild 的 automatic JSX runtime 转换 TSX，然后把结果包装进一个 ESM 外观；其中的 `require` 桥接只把 `react` 和 `react/jsx-runtime` 解析到页面已有的 React 实例。这样能保持只有一份 React，所有 React 导出都可以通过普通 import 使用，不需要注入 hooks 白名单。`react-dom` 不可用，所以 `createPortal`、`createRoot`、`flushSync`、`useFormStatus` 不能用；需要 npm 包或相对文件时请用 `:::demo`。
+浏览器懒加载基于 Sucrase 的转译器，用 automatic JSX runtime 转换 TSX，然后把结果包装进一个 ESM 外观；其中的 `require` 桥接只把 `react` 和 `react/jsx-runtime` 解析到页面已有的 React 实例。这样能保持只有一份 React，所有 React 导出都可以通过普通 import 使用，不需要注入 hooks 白名单。`react-dom` 不可用，所以 `createPortal`、`createRoot`、`flushSync`、`useFormStatus` 不能用；需要 npm 包或相对文件时请用 `:::demo`。
 
 代码围栏（包括带 `jsx` 标记的块）仍然是普通代码；作者组件必须用 `::: react` 容器。
 
@@ -61,17 +61,17 @@ Host 使用 esbuild 的 automatic JSX runtime 转换 TSX，然后把结果包装
 运行方式：
 
 - 每个容器渲染为惰性 island：`react` island 携带作者模块，提示块 island 携带渲染后的 HTML 和标题。它们都不会作为页面标记执行。
-- 回复结束后，Client 侧把 `react` 模块 POST 到 Host 侧的 `/dsh-markdown-it/compile`，然后导入编译后的 ES 模块；提示块则直接挂载卡片。
-- 编译后的模块通过 `require` 桥接导入 React 和 hooks，桥接读取 Client 侧安装的页面运行时。
-- 编译后的模块在 Host 内存中保留十分钟；页面刷新后从消息内容重新编译。
+- 回复结束后，Client 侧加载懒加载的浏览器转译器，转换 `react` island 正文，并导入生成的 Blob 模块；提示块则直接挂载卡片。
+- 转换后的模块通过 `require` 桥接导入 React 和 hooks，桥接读取 Client 侧安装的页面运行时。
+- 内联模块只存在于当前挂载的行；页面刷新后从消息内容重新转译。不再有 Host `/compile` 路由或模块缓存。
 - 流式回复中的 island 保持为空，因此组件不会在正文不完整时挂载。
 - 嵌套提示块在外层卡片提交后挂载内部 island。
 
 **安全：** `react` 模块以页面权限运行——它可以访问 `window`、`fetch` 和 DOM。任何进入聊天记录的文本（模型回复、粘贴内容、被污染的工具结果）因此都可能运行应用代码。请只在接受这一点的场景中使用该渲染器。
 
-## Demo 组件
+## Demo 站点
 
-`:::demo` 渲染的是一个组件文件，而不是内联模块。文件位于 profile 的 demo 根目录下——`<profile dir>/demo/<workspace>/<demo id>/`——因此不会进入用户项目，也不在安装包内，每个 demo 都有稳定 id：
+`:::demo` 在 sandbox iframe 中渲染一个自包含的静态站点。文件夹位于 profile 的 demo 根目录下——`<profile dir>/demo/<workspace>/<demo id>/`——因此不会进入用户项目，也不在安装包内，每个 demo 都有稳定 id：
 
 ````md
 :::demo
@@ -79,17 +79,18 @@ d-1a2b3c4d
 :::
 ````
 
-- `demo_check` 是 Host 工具，会创建带稳定 id 的 demo 目录，并返回 id、目录和工作区 `package.json` 位置。把组件写进去，在工作区 `package.json` 里添加 npm 依赖并安装，然后调用 `demo_check`，传入该 `id` 和相对 `path`（例如 `index.tsx`）来编译并获取 esbuild 诊断。
-- Host 用 esbuild 打包入口：相对导入、工作区 `node_modules` 中的 npm 包、CSS 导入（注入为 `<style>`）和本地图片（内联为 data URL）都会在构建时解析。`react` 和 `react/jsx-runtime` 始终来自页面运行时；`react-dom` 会被拒绝。
-- `:::demo` 容器里把 id 单独写在正文行，解析时会跨工作区目录查找 id，不依赖消息的 turn 或 step。demo 根目录下的绝对路径也可用。
-- 页面在回复结束后导入完成的 ES 模块并挂载其默认导出；流式回复中的 island 保持为空。
-- Demo 卡片工具栏可以用系统默认程序打开入口、复制源码、展开/折叠高亮源码面板。
+- `demo_check` 是 Host 工具，会创建带稳定 id 的 demo 目录，并返回 id 和目录。用你自己的工具链在那里构建站点；文件夹必须包含 `index.html` 以及它引用的所有资源（推荐相对 URL）。工具不负责编译、打包或安装依赖。
+- 构建完成后调用 `demo_check`，传入该 `id` 和 `path: "index.html"` 来验证；它只检查文件存在并返回可直接使用的 `:::demo` 块。
+- Host 把整个 demo 目录通过 `/dsh-markdown-it/demo/<id>/...` 作为静态文件提供。没有 esbuild demo 打包器、npm 依赖解析、React 运行时 shim 或 3 MiB bundle 限制。
+- iframe 使用 `allow-scripts allow-forms allow-modals allow-popups` 且**不包含** `allow-same-origin` 的 sandbox：demo 脚本无法读取父页面 DOM、cookie 或 localStorage。它在回复结束后加载 `index.html`；流式回复中的 island 保持为空。
+- Demo 页面可以选择向父页面发送 `{ type: 'dsh-demo:resize', height }` 和 `{ type: 'dsh-demo:ready' }`，并接收 `{ type: 'dsh-demo:theme', theme }`。如果不发送这些消息，iframe 保持默认 480px 高度并使用自己的样式。
+- Demo 卡片工具栏可以用系统默认程序打开 `index.html`。
 - `:::mermaid` 容器通过懒加载的 Mermaid 模块渲染图表。
 - `:::markmap` 容器通过懒加载的 Markmap 模块渲染思维导图。
 - 行内/块级 TeX 用 KaTeX 渲染，字体由 Host 提供。
 - 本地文件链接通过 Chat 文件打开器打开并支持行号；本地图片目标通过鉴权文件路由解析。
 
-Demo 代码以页面权限运行，而且 demo 可以导入其 demo 目录下的文件和包。
+Demo 站点运行在 iframe sandbox 中，不在聊天文档里。网络请求和 CPU 使用仍需正常的信任边界；不要把密钥放进 demo 文件夹。
 
 ## 数学公式
 
@@ -155,13 +156,13 @@ graph TD
 
 | 包 | 职责 |
 |---|---|
-| `packages/mdit-contracts` | 共享的 island 种类、翻译器以及编译/demo 协议类型 |
+| `packages/mdit-contracts` | 共享的 island 种类、页面运行时全局变量和翻译器类型 |
 | `packages/mdit-render` | markdown-it 管道、GFM/KaTeX/Shiki、增量流式渲染和渲染 env |
-| `packages/chat-host` | Node 侧 React TSX 编译、esbuild demo 打包、路由和 demo 工具 |
-| `packages/chat-client` | 浏览器入口、React 视图、island 挂载、Markmap/Mermaid 运行时和样式 |
+| `packages/chat-host` | Node 侧静态 demo 路由、脚本提供、打开路由和 demo 工具 |
+| `packages/chat-client` | 浏览器入口、React 视图、sandbox iframe demo 外壳、内联 TSX 转译器、Markmap/Mermaid 运行时和样式 |
 | `packages/chat-markdown-it` | DSH bundle 清单、patch、locales、docs、skill 以及薄 Host/skill 适配层 |
 
-在 `chat-client` 中，`src/index.ts` 是 Cordis 浏览器入口，`src/contracts.ts` 保存 DSH 浏览器契约，`src/view/` 保存助手行和样式，`src/view/styles/` 包含 VitePress 样式表。渲染器测试位于 `mdit-render` 的 `test/` 中；Host 编译器测试位于 `chat-host` 的 `test/` 中，均与 `src/` 同级。
+在 `chat-client` 中，`src/index.ts` 是 Cordis 浏览器入口，`src/contracts.ts` 保存 DSH 浏览器契约，`src/view/` 保存助手行、demo iframe 外壳和样式，`src/view/styles/` 包含 VitePress 样式表。渲染器测试位于 `mdit-render/test/`；内联 TSX 转译器测试位于 `chat-client/test/`；静态 demo 路由测试位于 `chat-host/test/`。
 
 ## 样式
 

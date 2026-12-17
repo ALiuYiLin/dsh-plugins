@@ -10,7 +10,7 @@ Replaces the Chat transcript's assistant renderer with a markdown-it pipeline. E
 - Streaming replies render incrementally: all but the trailing two top-level blocks freeze as stable React elements and only the source tail re-parses on each chunk.
 - GFM tables, strikethrough, task lists, and footnotes; CJK-adjacent emphasis renders as strong text.
 - Fenced code renders through one shared fence builder: Shiki highlighting with the GitHub light and dark themes, a language label, and a copy button.
-- `::: react` author containers are compiled by the Host half into React components the page imports and mounts (see [Author components](#author-components)).
+- `::: react` author containers are transpiled in the browser and mounted as React components (see [Author components](#author-components)).
 - Tables carry `tabindex="0"` so an overflowing table can be scrolled from the keyboard; absolute HTTP(S) links get `target="_blank"` and `rel="noreferrer noopener"`.
 - Reasoning blocks become a disclosure row whose summary is the first line of the block.
 - Durable image blocks resolve through the Chat view's authorized image loader.
@@ -28,7 +28,7 @@ The replacement is a Slot cell shadow: the bundle registers the `assistant-step`
 - A streaming fence body is rebuilt on every chunk, highlighting included. Frozen prose blocks still only re-parse their tail.
 - Reference-style links and footnotes resolve document-wide, so a reference whose definition sits above the streaming freeze boundary renders literally until the reply settles and the full render replaces it.
 - A CRLF fence body or an indented fence opening keeps the ordinary tail parse instead of the fence fast path.
-- Author components can import only `react` and `react/jsx-runtime`; npm packages and relative files belong in `:::demo`. They cannot take props, and each settled row compiles its own module.
+- Author components can import only `react` and `react/jsx-runtime`; npm packages and relative files belong in `:::demo`. They cannot take props, and each settled row is transpiled separately in the browser.
 
 ## Local files and images
 
@@ -51,7 +51,7 @@ export default Counter
 :::
 ````
 
-The Host transforms TSX with esbuild's automatic JSX runtime, then wraps the result in an ESM facade whose `require` bridge resolves only `react` and `react/jsx-runtime` to the page's existing React instance. This keeps a single React copy and makes all React exports available through ordinary imports, with no injected hook whitelist. `react-dom` is not available, so `createPortal`, `createRoot`, `flushSync`, and `useFormStatus` cannot be used; for npm packages or relative files, use `:::demo`.
+The browser lazily loads a Sucrase-based transpiler, transforms TSX with the automatic JSX runtime, and wraps the result in an ESM facade whose `require` bridge resolves only `react` and `react/jsx-runtime` to the page's existing React instance. This keeps a single React copy and makes all React exports available through ordinary imports, with no injected hook whitelist. `react-dom` is not available, so `createPortal`, `createRoot`, `flushSync`, and `useFormStatus` cannot be used; for npm packages or relative files, use `:::demo`.
 
 Fenced code, including a block tagged `jsx`, remains ordinary code; use the `::: react` container for an author component.
 
@@ -60,16 +60,16 @@ Fenced code, including a block tagged `jsx`, remains ordinary code; use the `:::
 How it runs:
 
 - Each container renders as an inert island: a `react` island carries the author module, a callout island carries its rendered HTML plus title. Neither executes as page markup.
-- When the row settles, the Client half posts a `react` module to `/dsh-markdown-it/compile` on the Host half and imports the compiled ES module, or mounts the callout card directly.
-- The compiled module imports React and hooks through its `require` bridge, which reads the page runtime the Client half installs.
-- Compiled modules live in Host memory for ten minutes; a page refresh recompiles from the message content.
+- When the row settles, the Client half loads the lazy browser transpiler, transforms the `react` island body, and imports the generated Blob module; callout cards mount directly.
+- The transformed module imports React and hooks through its `require` bridge, which reads the page runtime the Client half installs.
+- Inline modules exist only for the mounted row; a page refresh recompiles from the message content. There is no Host `/compile` route or module cache.
 - A streaming row keeps its islands empty, so a component never mounts against a partial body.
 - A nested callout mounts its inner islands after the outer card commits.
 
 **Security:** a `react` module executes with the page's privileges — it can reach `window`, `fetch`, and the DOM. Anything whose text enters the transcript (a model reply, a paste, a poisoned tool result) can therefore run code in the application. Use this renderer only where you accept that.
-## Demo components
+## Demo sites
 
-`:::demo` renders a component file instead of an inline module. The file lives under the profile's demo root — `<profile dir>/demo/<workspace>/<demo id>/` — so it stays out of the user's project and outside the installed package, and each demo gets a stable id:
+`:::demo` renders a self-contained static site in a sandboxed iframe. The folder lives under the profile's demo root — `<profile dir>/demo/<workspace>/<demo id>/` — so it stays out of the user's project and outside the installed package, and each demo gets a stable id:
 
 ````md
 :::demo
@@ -77,17 +77,18 @@ d-1a2b3c4d
 :::
 ````
 
-- `demo_check`, a Host tool, creates a demo directory with a stable id and returns the id, directory, and workspace `package.json` location. Write the component there, add npm dependencies in the workspace `package.json`, install them, then call `demo_check` with that `id` and a relative `path` (for example `index.tsx`) to compile it with esbuild diagnostics.
-- The Host bundles the entry with esbuild: relative imports, npm packages from the workspace's `node_modules`, CSS imports (injected as a `<style>`), and local images (inlined as data URLs) resolve at build time. `react` and `react/jsx-runtime` always come from the page runtime; `react-dom` is rejected.
-- `:::demo` with the id on its own line resolves the id across workspace directories without relying on the message's turn or step. An absolute path under the demo root is also accepted in the same position.
-- The page imports the finished ES module and mounts its default export once the row settles; a streaming row keeps the island empty.
-- The demo card's toolbar opens the entry with the operating system's default application, copies its source, and toggles a highlighted source panel.
+- `demo_check`, a Host tool, creates a demo directory with a stable id and returns the id and directory. Build the site there with your own toolchain; the folder must contain `index.html` plus every asset it references (relative URLs work best). The tool does not compile, bundle, or install dependencies.
+- Validate the built entry with `demo_check` by passing that `id` and `path: "index.html"`; it checks the file exists and returns the ready `:::demo` block.
+- The Host serves the whole demo directory from `/dsh-markdown-it/demo/<id>/...` as static files. It has no esbuild demo bundler, no npm dependency resolver, no React runtime shim, and no 3 MiB bundle limit.
+- The iframe is sandboxed with `allow-scripts allow-forms allow-modals allow-popups` and **without** `allow-same-origin`: demo scripts cannot read the parent DOM, cookies, or localStorage. It waits for the reply to settle, then loads `index.html`; a streaming row keeps the island empty.
+- Demo pages can optionally post `{ type: 'dsh-demo:resize', height }` and `{ type: 'dsh-demo:ready' }` to the parent, and receive `{ type: 'dsh-demo:theme', theme }`. Without those messages the iframe keeps a default height of 480px and uses its own styles.
+- The demo card's toolbar opens `index.html` with the operating system's default application.
 - `:::mermaid` containers render diagrams through a lazily served Mermaid module.
 - `:::markmap` containers render mindmaps through a lazily served Markmap module.
 - Inline/display TeX renders with KaTeX, with fonts served by the Host.
 - Local file links open through Chat's file opener with line suffixes, and local image destinations resolve through the authenticated file route.
 
-Demo code runs with the page's privileges, and a demo may import files and packages from its demo directory.
+Demo sites run inside the iframe sandbox, not in the chat document. Network requests and CPU use still need normal trust boundaries; do not put secrets in a demo folder.
 
 ## Math
 
@@ -152,13 +153,13 @@ The code is split into focused workspace packages. Only `packages/chat-markdown-
 
 | Package | Responsibility |
 |---|---|
-| `packages/mdit-contracts` | Shared island kinds, translator and compile/demo protocol types |
+| `packages/mdit-contracts` | Shared island kinds, runtime global and translator types |
 | `packages/mdit-render` | markdown-it pipeline, GFM/KaTeX/Shiki, incremental streaming and render env |
-| `packages/chat-host` | Node-side React TSX compilation, esbuild demo bundling, routes and demo tool |
-| `packages/chat-client` | Browser entry, React views, island mounting, Markmap/Mermaid runtimes and styles |
+| `packages/chat-host` | Node-side static demo routes, lazy script serving, open route and demo tool |
+| `packages/chat-client` | Browser entry, React views, sandbox iframe demo shell, inline TSX transpiler, Markmap/Mermaid runtimes and styles |
 | `packages/chat-markdown-it` | DSH bundle manifest, patch, locales, docs, skill and thin Host/skill adapters |
 
-Within `chat-client`, `src/index.ts` is the Cordis browser entry, `src/contracts.ts` holds the DSH browser contracts, `src/view/` holds the assistant row and styles, and `src/view/styles/` contains the VitePress sheets. The renderer tests live beside their sources in `mdit-render`; Host compiler tests live in `chat-host`.
+Within `chat-client`, `src/index.ts` is the Cordis browser entry, `src/contracts.ts` holds the DSH browser contracts, `src/view/` holds the assistant row, demo iframe shell and styles, and `src/view/styles/` contains the VitePress sheets. The renderer tests live in `mdit-render/test/`; inline TSX transpiler tests live in `chat-client/test/`; static demo route tests live in `chat-host/test/`.
 
 ## Styles
 
@@ -198,10 +199,6 @@ The note tells the model to render Markmap, Mermaid, KaTeX, callouts, `:::react`
 ## Contract source
 
 `packages/chat-client/src/contracts.ts` mirrors the DeepSeek Harness browser contracts this bundle reads (`conversation.chat.node` and its `assistant-step` payload) as shipped with dsh 0.3.0-rc.2. The package declares `engines.dsh: ^0.3.0-rc.2`; re-read `@deepseek-ai/dsh-client-ui-chat` and `@deepseek-ai/dsh-client-ui-slots` before widening that range.
-
-
-
-
 
 
 

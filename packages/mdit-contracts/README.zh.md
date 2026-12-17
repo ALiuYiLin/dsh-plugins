@@ -8,9 +8,8 @@
 
 - Island 类型：`REACT_ISLAND_KIND`、`DEMO_ISLAND_KIND`、`MERMAID_ISLAND_KIND`、`MARKMAP_ISLAND_KIND`
 - `IslandKind`
+- `ISLAND_RUNTIME_GLOBAL`：页面用来向 inline 模块暴露 React 的全局对象名
 - `Translate`：渲染器使用的翻译函数类型
-- 编译协议：`CompileRequest`、`CompileResponse`
-- Demo 协议：`DemoRequest`、`DemoResponse`
 
 这些协议是 `mdit-render`、`chat-host` 和 `chat-client` 之间的边界。同一大版本协议内应保持向后兼容。
 

@@ -3,6 +3,9 @@
  * browser client. This package has no runtime dependencies.
  */
 
+/** Global the client installs and compiled inline components read React from. */
+export const ISLAND_RUNTIME_GLOBAL = '__dshMarkdownIslandRuntime'
+
 /** Islands whose payload is author source compiled by the Host. */
 export const REACT_ISLAND_KIND = 'react'
 /** Islands whose payload is a demo entry id bundled by the Host. */
@@ -22,28 +25,4 @@ export type IslandKind =
 /** Locale seat bound to a renderer that names a locale namespace. */
 export interface Translate {
   (key: string, params?: Record<string, string | number>): string
-}
-
-/** Request body for POST /dsh-markdown-it/compile. */
-export interface CompileRequest {
-  readonly code: string
-}
-
-/** Successful response from the compile route. */
-export interface CompileResponse {
-  readonly url: string
-}
-
-/** Request body for POST /dsh-markdown-it/demo. */
-export interface DemoRequest {
-  readonly path: string
-  readonly turn?: number | undefined
-  readonly step?: number | undefined
-}
-
-/** Successful response from the demo route. */
-export interface DemoResponse {
-  readonly url: string
-  readonly source: string
-  readonly entry: string
 }

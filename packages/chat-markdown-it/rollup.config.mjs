@@ -83,4 +83,13 @@ export default [
     ],
     output: { file: path.join(packageDir, 'lib/markmap.js'), format: 'es', inlineDynamicImports: true, sourcemap: false },
   },
+  {
+    input: path.join(packageDir, '../chat-client/lib/react-compiler-entry.js'),
+    plugins: [
+      nodeResolve({ browser: true, exportConditions: ['browser', 'import', 'default'], preferBuiltins: false }),
+      commonjs({ transformMixedEsModules: true }),
+      terser(),
+    ],
+    output: { file: path.join(packageDir, 'lib/react-compiler.js'), format: 'es', sourcemap: false },
+  },
 ]

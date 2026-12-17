@@ -83,6 +83,7 @@ function renderContainer(
         viewSource: demoLabel('demo.viewSource', env.demoLabels?.viewSource ?? 'View source'),
         hideSource: demoLabel('demo.hideSource', env.demoLabels?.hideSource ?? 'Hide source'),
         collapse: demoLabel('demo.collapse', env.demoLabels?.collapse ?? 'Collapse code'),
+        frameTitle: demoLabel('demo.frameTitle', env.demoLabels?.frameTitle ?? 'Interactive demo'),
       },
       request: env.request,
     }))
@@ -145,7 +146,6 @@ export function applyContainers(md: MarkdownIt): void {
     return renderContainer(token, env as MarkdownEnv, md)
   }
 }
-
 
 
 

@@ -5,10 +5,10 @@ A pnpm workspace of DeepSeek Harness plugin bundles.
 ```
 packages/
   chat-markdown-it/   installable DSH bundle: manifest, patch, docs, skill and thin adapters
-  chat-client/        browser UI, Slot entry, island mounting and diagram runtimes
-  chat-host/          Node-side TSX compiler, demo bundler, routes and demo tool
+  chat-client/        browser UI, Slot entry, island mounting, sandboxed demo shell, inline TSX transpiler and diagram runtimes
+  chat-host/          Node-side static demo routes, lazy script serving, open route and demo tool
   mdit-render/        Markdown → HTML/block renderer, env and incremental streaming
-  mdit-contracts/     shared island/translator/compile protocol types
+  mdit-contracts/     shared island/translator/runtime-global contracts
 ```
 
 ## Requirements

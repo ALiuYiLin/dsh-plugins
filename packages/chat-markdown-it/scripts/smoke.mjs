@@ -25,6 +25,8 @@ const katexFonts = await readdir(path.join(packageDir, 'lib', 'assets', 'katex',
 assert.ok(katexFonts.some(name => name.endsWith('.woff2')), 'KaTeX fonts must ship')
 const markmapArtifact = await readFile(path.join(packageDir, 'lib', 'markmap.js'), 'utf8')
 assert.ok(markmapArtifact.includes('renderMarkmap'), 'the lazily served Markmap module must ship')
+const reactCompilerArtifact = await readFile(path.join(packageDir, 'lib', 'react-compiler.js'), 'utf8')
+assert.ok(reactCompilerArtifact.length > 1000, 'the lazily served browser TSX compiler must ship')
 
 const styleTags = []
 const localeRegistrations = []
@@ -167,7 +169,6 @@ assert.match(reasoningOnly, /thinking/u, 'the reasoning occurrence must draw the
 assert.doesNotMatch(reasoningOnly, /reply/u, 'the reasoning occurrence must not draw the reply')
 
 console.log('browser bundle smoke test passed')
-
 
 
 

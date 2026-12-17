@@ -1,12 +1,10 @@
 /**
  * Host half of the bundle.
  *
- * The Chat renderer runs in the browser, but the browser cannot compile TSX or
- * bundle a demo. This half owns both compile services the Client half calls:
- * the page posts an inline module or a demo path, receives a module URL, and
- * imports the compiled component. It also registers `demo_check`, the
- * model-facing compile check for demo files, and the `chat-markdown` skill that
- * tells the model to render Markmap, Mermaid, KaTeX, and components inline.
+ * The renderer and the inline TSX transpiler run in the browser. This half is
+ * deliberately thin: it serves static demo sites for sandboxed iframes, serves
+ * the lazy browser modules and KaTeX fonts, and registers `demo_check` plus the
+ * `chat-markdown` skill that tells the model what to render inline.
  */
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -14,7 +12,7 @@ import { DEMO_DIRECTORY, createDemoCheckTool, registerIslandRoutes } from '@dsh-
 import type { HostWebServer, ToolsService } from '@dsh-plugins/chat-host'
 import { registerChatMarkdownSkill } from './skill.ts'
 
-/** The profile service this Host half needs: no Web page, no compile route. */
+/** The profile service this Host half needs: the profile's HTTP server. */
 export const inject = ['webServer']
 
 /** Cordis Host context subset this plugin reads. */
@@ -37,10 +35,7 @@ export interface HostContext {
   logger?: { warn(message: string): void }
 }
 
-/**
- * Register the compile routes and the demo check tool.
- * @param ctx - Host root context.
- */
+/** Register the static routes and the demo check tool. */
 export function apply(ctx: HostContext): void {
   const baseDir = ctx.baseUrl === undefined ? process.cwd() : fileURLToPath(ctx.baseUrl)
   const demoRoot = join(baseDir, DEMO_DIRECTORY)

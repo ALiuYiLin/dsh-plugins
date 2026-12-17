@@ -2,19 +2,21 @@
 
 [English](README.md)
 
-聊天 Markdown 插件的 Node 侧编译和 Demo 服务。它负责把内联 `::: react` 源码编译成模块、把 `::: demo` 入口文件打包成模块；浏览器只导入得到的模块 URL。
+聊天 Markdown 插件的 Node 侧静态服务。Demo 是带 `index.html` 的普通静态文件夹；这个包把 demo 提供给 sandbox iframe，并提供浏览器端懒加载模块。它不编译或打包 demo 站点。
 
 ## 职责
 
-- `compileModule`：校验显式的 React import，用 esbuild automatic JSX 转换 TSX，并包装成 ESM 外观；其中的 `require` 桥接读取页面 React 运行时
-- `buildDemo`：用 esbuild 打包 demo 入口，支持相对导入、npm 包、CSS 和本地图片
-- `resolveDemoEntry`：跨工作区解析稳定 demo id，同时保留旧的 turn/step 相对路径兼容
 - `createDemoId`：生成稳定的 `d-<hex>` id
-- `registerIslandRoutes`：注册 `/dsh-markdown-it/compile`、`/demo`、`/open`、`/module/*`、Mermaid/Markmap 和 KaTeX 字体路由
-- `createDemoCheckTool`：构造面向模型的 `demo_check` 工具定义
-- `openWithDefaultApp`（内部）：用系统默认应用打开 demo
+- `createRequestDir`：创建 `<demoRoot>/<workspace>/<id>/`
+- `resolveDemoEntry` / `resolveDemoAsset`：跨工作区按稳定 id 解析 `index.html` 或 demo 文件夹里的任意资源
+- `registerIslandRoutes`：
+  - `GET /dsh-markdown-it/demo/<id>/...`：静态 demo 文件和相对资源
+  - `POST /dsh-markdown-it/open`：用系统默认应用打开 demo 的 `index.html`
+  - `GET /dsh-markdown-it/mermaid.js`、`/markmap.js`、`/react-compiler.js`：懒加载的浏览器模块
+  - `GET /dsh-markdown-it/katex/fonts/...`：KaTeX 字体
+- `createDemoCheckTool`：准备稳定 demo 目录并验证 `index.html` 是否存在
 
-这个包只运行在 Node 侧。它使用 `esbuild` 做 TSX/JSX 转换和 import 分析；内联组件只允许导入 `react` 和 `react/jsx-runtime`。不包含任何 React 视图代码。作者模块现在是标准 ESM：显式导入 React 和 hooks，不再注入 hook 名字。
+这个包只运行在 Node 侧。它不再依赖 esbuild 或 Sucrase；静态 demo 文件由 demo 作者自己的工具链构建。
 
 ## 构建和测试
 
