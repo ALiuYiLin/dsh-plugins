@@ -66,7 +66,7 @@ How it runs:
 **Security:** a `react` module executes with the page's privileges — it can reach `window`, `fetch`, and the DOM. Anything whose text enters the transcript (a model reply, a paste, a poisoned tool result) can therefore run code in the application. Use this renderer only where you accept that.
 ## Demo components
 
-`:::demo` renders a component file instead of an inline module. The file lives under the plugin's demo root — `<plugin dir>/demo/<workspace>/<demo id>/` — so it stays out of the user's project, and each demo gets a stable id:
+`:::demo` renders a component file instead of an inline module. The file lives under the profile's demo root — `<profile dir>/demo/<workspace>/<demo id>/` — so it stays out of the user's project and outside the installed package, and each demo gets a stable id:
 
 ````md
 :::demo
@@ -195,8 +195,7 @@ The note tells the model to render Markmap, Mermaid, KaTeX, callouts, `:::react`
 
 ## Contract source
 
-`src/client/contracts.ts` mirrors the DeepSeek Harness browser contracts this bundle reads (`conversation.chat.node` and its `assistant-step` payload) as shipped with dsh 0.2.3-alpha.3. Re-read `@deepseek-ai/dsh-client-ui-chat` and `@deepseek-ai/dsh-client-ui-slots` after a dsh upgrade.
-
+`src/client/contracts.ts` mirrors the DeepSeek Harness browser contracts this bundle reads (`conversation.chat.node` and its `assistant-step` payload) as shipped with dsh 0.3.0-rc.2. The package declares `engines.dsh: ^0.3.0-rc.2`; re-read `@deepseek-ai/dsh-client-ui-chat` and `@deepseek-ai/dsh-client-ui-slots` before widening that range.
 
 
 

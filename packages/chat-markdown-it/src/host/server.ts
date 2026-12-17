@@ -93,7 +93,7 @@ function sendJson(res: ServerResponse, status: number, value: unknown): void {
 /**
  * Register the compile, demo, open, and module routes.
  * @param webServer - the Host WebServer service.
- * @param demoRoot - directory holding demo workspaces and request directories.
+ * @param demoRoot - directory holding demo workspaces and demo directories.
  * @param options - route hooks, such as a test opener.
  * @returns a disposer removing the routes and their retained modules.
  */
@@ -330,4 +330,3 @@ export function registerIslandRoutes(
     modules.clear()
   }
 }
-

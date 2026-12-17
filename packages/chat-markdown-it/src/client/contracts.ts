@@ -2,7 +2,7 @@
  * The subset of the DeepSeek Harness browser contracts this bundle consumes.
  *
  * These declarations mirror what `@deepseek-ai/dsh-client-ui-chat` and
- * `@deepseek-ai/dsh-client-ui-slots` expose in dsh 0.2.3-alpha.3: the
+ * `@deepseek-ai/dsh-client-ui-slots` expose in dsh 0.3.0-rc.2: the
  * `conversation.chat.node` keyed Slot and the `assistant-step` Chat node
  * payload. They are a cross-package contract with no runtime validation, so
  * re-read those packages after a dsh upgrade before trusting this file.
@@ -127,4 +127,3 @@ export interface ClientContext {
    */
   effect(callback: () => (() => void) | void): () => void
 }
-

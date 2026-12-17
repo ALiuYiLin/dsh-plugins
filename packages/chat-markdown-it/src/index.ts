@@ -22,7 +22,7 @@ export const inject = ['webServer']
 
 /** Cordis Host context subset this plugin reads. */
 export interface HostContext {
-  /** Directory URL of this plugin entry; demo workspaces live below it. */
+  /** Profile base directory URL; demo workspaces live below it. */
   readonly baseUrl?: string | undefined
   /** The profile's HTTP server. */
   readonly webServer: HostWebServer

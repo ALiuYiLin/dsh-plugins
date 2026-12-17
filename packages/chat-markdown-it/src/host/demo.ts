@@ -2,7 +2,7 @@
  * Demo components: one author-written file per request, bundled in the Host and
  * mounted in the page.
  *
- * A demo lives under `<demoRoot>/<workspace>/<request>/`, with npm dependencies
+ * A demo lives under `<demoRoot>/<workspace>/<demo id>/`, with npm dependencies
  * installed once per workspace from `<demoRoot>/<workspace>/package.json`. The
  * Host bundles the entry with esbuild, so relative imports, package imports,
  * CSS, and local images all resolve at build time; the page only imports the
@@ -366,5 +366,4 @@ export async function buildDemo(entry: string): Promise<DemoBuild> {
     throw error
   }
 }
-
 

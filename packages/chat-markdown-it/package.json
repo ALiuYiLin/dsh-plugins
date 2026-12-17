@@ -32,7 +32,8 @@
     "access": "public"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=24",
+    "dsh": "^0.3.0-rc.2"
   },
   "dsh": {
     "bundle": {
@@ -40,6 +41,7 @@
     },
     "client": {
       "platform": "web",
+      "immediately": true,
       "inject": [
         "@deepseek-ai/dsh-client-ui-chat"
       ]

@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "markdown-it chat renderer",
-    "description": "Renders assistant replies with markdown-it instead of the built-in Micromark pipeline, replacing the reply rows' prose and reasoning rendering.",
+    "title": "Chat Markdown",
+    "description": "Makes assistant replies in Chat read like a technical document: headings, tables, task lists, highlighted code with copy buttons, KaTeX math, Mermaid diagrams, Markmap mind maps, and interactive React components. Ask for the diagram or demo you want in the conversation; a code block shows code, while a :::mermaid, :::markmap, or ::: react container renders the matching content. Only assistant replies change; tool calls, user messages, and controls stay as they are. Raw HTML is escaped. React and demo components run with page privileges and mount after the reply settles; disable the plugin to restore the built-in renderer.",
     "detail": "docs/DETAIL.md"
   }
 }
