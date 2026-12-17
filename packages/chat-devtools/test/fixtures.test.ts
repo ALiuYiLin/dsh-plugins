@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import {
   DEFAULT_DELAY_MS,
   FIXTURE_ROUTE_PATH,
+  BUILTIN_DEMO_MARKER,
   loadFixtures,
   parseFixtureSelection,
   selectFixtures,
   executeChatDevCommand,
+  provisionDemoFixtures,
   apply,
 } from '../src/index.ts'
 import type { DevtoolsHostContext } from '../src/index.ts'
@@ -21,11 +26,15 @@ test('loads .md fixtures in natural filename order without transforming them', a
       '03-mermaid.md',
       '04-markmap.md',
       '05-react.md',
+      '06-demo-basic.md',
+      '07-demo-protocol.md',
     ],
   )
   assert.equal(fixtures[0]?.name, '01-basic')
   assert.match(fixtures[0]?.markdown ?? '', /# chat-markdown-it fixture/u)
   assert.match(fixtures[4]?.markdown ?? '', /::: react/u)
+  assert.match(fixtures[5]?.markdown ?? '', /:::demo\nd-chatdevbasic/u)
+  assert.match(fixtures[6]?.markdown ?? '', /:::demo\nd-chatdevprotocol/u)
 })
 
 test('parses /chat-dev selection arguments', () => {
@@ -51,7 +60,7 @@ test('selects matching fixtures while keeping their file order', async () => {
 test('chat-dev command succeeds without model work and reports bad names', async () => {
   const all = await executeChatDevCommand('')
   assert.equal(all.kind, 'success')
-  assert.match(all.text, /replaying 5 fixture/u)
+  assert.match(all.text, /replaying 7 fixture/u)
 
   const list = await executeChatDevCommand('list')
   assert.match(list.text, /01-basic\.md/u)
@@ -102,6 +111,39 @@ test('registers the fixture descriptor route with the current payload', async ()
   assert.equal(headers['content-type'], 'application/json; charset=utf-8')
   const payload = JSON.parse(body) as { fixtures: { file: string }[]; delayMs: number }
   assert.equal(payload.fixtures[0]?.file, '01-basic.md')
-  assert.equal(payload.fixtures.length, 5)
+  assert.equal(payload.fixtures.length, 7)
   assert.equal(payload.delayMs, DEFAULT_DELAY_MS)
+})
+
+test('provisions bundled demo sites into the profile demo root', async () => {
+  const profile = await mkdtemp(join(tmpdir(), 'dsh-chat-devtools-profile-'))
+  const result = await provisionDemoFixtures(profile)
+  assert.deepEqual(result, { provisioned: ['d-chatdevbasic', 'd-chatdevprotocol'], conflicts: [] })
+  const basic = join(profile, 'demo', 'chat-devtools', 'd-chatdevbasic')
+  const protocol = join(profile, 'demo', 'chat-devtools', 'd-chatdevprotocol')
+  assert.match(await readFile(join(basic, 'dist', 'index.html'), 'utf8'), /basic demo fixture/u)
+  assert.match(await readFile(join(basic, 'dist', 'assets', 'app.js'), 'utf8'), /script ran/u)
+  assert.match(await readFile(join(protocol, 'dist', 'index.html'), 'utf8'), /protocol demo fixture/u)
+  assert.equal((await readFile(join(basic, BUILTIN_DEMO_MARKER), 'utf8')).length > 0, true)
+
+  await writeFile(join(basic, 'dist', 'index.html'), 'stale')
+  const again = await provisionDemoFixtures(profile)
+  assert.deepEqual(again.provisioned, ['d-chatdevbasic', 'd-chatdevprotocol'])
+  assert.match(await readFile(join(basic, 'dist', 'index.html'), 'utf8'), /basic demo fixture/u)
+})
+
+test('does not overwrite a non-empty demo directory it does not own', async () => {
+  const profile = await mkdtemp(join(tmpdir(), 'dsh-chat-devtools-profile-'))
+  const target = join(profile, 'demo', 'chat-devtools', 'd-chatdevbasic')
+  await mkdir(target, { recursive: true })
+  await writeFile(join(target, 'custom.txt'), 'mine')
+  const result = await provisionDemoFixtures(profile)
+  assert.deepEqual(result.conflicts, ['d-chatdevbasic'])
+  assert.equal(await readFile(join(target, 'custom.txt'), 'utf8'), 'mine')
+
+  const blocked = await executeChatDevCommand('01-basic', profile)
+  assert.equal(blocked.kind, 'error')
+  assert.match(blocked.text, /demo id conflict/u)
+  const list = await executeChatDevCommand('list', profile)
+  assert.equal(list.kind, 'success')
 })

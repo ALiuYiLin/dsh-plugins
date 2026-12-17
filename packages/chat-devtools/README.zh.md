@@ -20,6 +20,17 @@
 
 Host 命令从不创建 assistant message，也不会发起 LLM 请求。Client 在命令卡片内逐条渲染预览行。它测试 `chat-markdown-it` 的渲染器和 island 桥接，但不测试 DSH 自身的 `assistant/message` 事件装配。
 
+### 内置 demo fixtures
+
+两个 Markdown fixture 用来测试 `:::demo`：
+
+- `06-demo-basic.md` → `d-chatdevbasic`
+- `07-demo-protocol.md` → `d-chatdevprotocol`
+
+对应的静态站点位于 [demo-fixtures](demo-fixtures/)。执行播放命令时，Host 会把这些包内站点复制到 `<profile>/demo/chat-devtools/<id>/`，让正常的 `chat-markdown-it` demo 解析器找到 `<id>/dist/index.html`。插件写入的目录带有 `.chat-devtools-fixture` 标记，每次播放都会刷新；没有标记的非空目录不会被覆盖，命令会报告 demo id 冲突。`list` 和 `stop` 不执行复制。
+
+基础 demo 验证 HTML/CSS/ES module 加载、默认 iframe 高度和交互按钮；协议 demo 验证 `dsh-demo:ready`、`dsh-demo:resize`、`dsh-demo:theme`，以及 sandbox 会阻止父页面 DOM 和 localStorage 访问。预览 Client 也会把 `sidebarRight` 服务注入预览副本，所以预览里的“在侧边栏中打开”按钮同样会在 DSH 右侧边栏 Browser 中打开 loopback demo 源。
+
 ## 依赖
 
 - DSH `^0.3.0-rc.2`
@@ -30,6 +41,7 @@ Host 命令从不创建 assistant message，也不会发起 LLM 请求。Client 
 
 - `src/index.ts`：Host command 和同源 fixture 描述路由
 - `src/fixtures.ts`：读取与选择 Markdown fixtures
+- `src/demo-fixtures.ts`：幂等复制内置 demo 站点
 - `src/client.tsx`：keyed commandview 和顺序播放
 - `src/contracts.ts`：共享 payload / 选择参数解析
 - `fixtures/`：纳入版本控制的 Markdown 测试样例

@@ -5,6 +5,7 @@ import {
   CHAT_MARKDOWN_LOCALE_NS,
   ChatMarkdownPreview,
   installIslandRuntime,
+  setDemoSidebarRight,
 } from '@dsh-plugins/chat-client/preview'
 import {
   COMMAND_NAME,
@@ -36,6 +37,11 @@ interface CommandViewProps {
   readonly sessionId?: string | undefined
 }
 
+/** Optional DSH sidebar service used by previewed :::demo cards. */
+interface SidebarRightService {
+  openTab(kind: string, options?: { readonly params?: { readonly url?: string } }): void
+}
+
 /** Browser-side Cordis context subset. */
 interface DevtoolsClientContext {
   readonly slots: {
@@ -46,6 +52,8 @@ interface DevtoolsClientContext {
     ): () => void
   }
   readonly locale?: { bind(namespace: string): Translate } | undefined
+  get?(name: string): unknown
+  inject?(dependencies: string[], callback: (scope: DevtoolsClientContext) => void): void
   effect(callback: () => (() => void) | void): () => void
 }
 
@@ -274,6 +282,19 @@ export function apply(ctx: DevtoolsClientContext): void {
   const View = (props: CommandViewProps): ReactNode => (
     <ChatDevCommandView {...props} translate={translate} />
   )
+  const adoptSidebarRight = (scope: DevtoolsClientContext): void => {
+    const candidate = scope.get?.('sidebarRight')
+      ?? (scope as unknown as { readonly sidebarRight?: SidebarRightService }).sidebarRight
+    if (typeof candidate !== 'object' || candidate === null) return
+    const service = candidate as SidebarRightService
+    if (typeof service.openTab !== 'function') return
+    scope.effect(() => {
+      setDemoSidebarRight(service)
+      return () => { setDemoSidebarRight(undefined) }
+    })
+  }
+  if (typeof ctx.inject === 'function') ctx.inject(['sidebarRight'], adoptSidebarRight)
+  else adoptSidebarRight(ctx)
   ctx.effect(() => ctx.slots.inject('conversation.chat.commandview', () => ctx.slots.register({
     name: 'conversation.chat.commandview',
     key: COMMAND_NAME,

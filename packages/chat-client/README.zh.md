@@ -14,7 +14,7 @@
 - 图表 UI：Markmap 节点形状、Level 折叠、全屏预览；Mermaid 缩放、拖动、全屏
 - 所有从 VitePress 适配而来的样式，作用域限定在 `.dsh-mdit` 下
 - 懒加载入口：`markmap-entry`、`mermaid-entry`、`react-compiler-entry`
-- 预览入口（`@dsh-plugins/chat-client/preview`）：供调试工具使用的 `ChatMarkdownPreview`、chat-markdown-it locale 命名空间和 island 运行时 helper；它通过生产 `AssistantStepView` 渲染合成的 assistant 文本块
+- 预览入口（`@dsh-plugins/chat-client/preview`）：供调试工具使用的 `ChatMarkdownPreview`、chat-markdown-it locale 命名空间、island 运行时 helper 和 `setDemoSidebarRight`；它通过生产 `AssistantStepView` 渲染合成的 assistant 文本块
 
 `src/index.ts` 是浏览器内核入口。DSH 的 `dsh.client` 清单声明在可安装的 `dsh-chat-markdown-it` 包中，而不是这个库中。
 

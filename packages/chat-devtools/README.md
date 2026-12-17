@@ -20,6 +20,17 @@ The command result is a custom `conversation.chat.commandview` card. Each fixtur
 
 The Host command never creates an assistant message or starts an LLM request. The Client renders the fixtures in isolated preview rows inside the command card. This tests the `chat-markdown-it` renderer and island bridge, but not DSH's own `assistant/message` event projection.
 
+### Built-in demo fixtures
+
+Two Markdown fixtures exercise `:::demo`:
+
+- `06-demo-basic.md` → `d-chatdevbasic`
+- `07-demo-protocol.md` → `d-chatdevprotocol`
+
+The corresponding static sites live in [demo-fixtures](demo-fixtures/). When a play command runs, the Host copies each package-owned site to `<profile>/demo/chat-devtools/<id>/` so the normal `chat-markdown-it` demo resolver finds `<id>/dist/index.html`. Directories written by this plugin carry a `.chat-devtools-fixture` marker and are refreshed on every play; a non-empty directory without the marker is never overwritten, and the command reports a demo id conflict instead. `list` and `stop` do not provision demos.
+
+The basic demo checks HTML/CSS/ES-module loading, the default iframe height and an interactive counter. The protocol demo checks `dsh-demo:ready`, `dsh-demo:resize`, `dsh-demo:theme` and that parent-DOM/localStorage access is blocked by the sandbox. The preview client supplies the preview copy's `sidebarRight` service, so a previewed demo's **Open in sidebar** button also opens the loopback demo origin in DSH's right-Sidebar Browser tab.
+
 ## Requirements
 
 - DSH `^0.3.0-rc.2`
@@ -30,6 +41,7 @@ The Host command never creates an assistant message or starts an LLM request. Th
 
 - `src/index.ts` — Host command and the same-origin fixture descriptor route
 - `src/fixtures.ts` — Markdown fixture discovery and selection
+- `src/demo-fixtures.ts` — idempotent provisioning of bundled demo sites
 - `src/client.tsx` — keyed commandview and sequential playback
 - `src/contracts.ts` — shared payload/selection helpers
 - `fixtures/` — versioned Markdown test cases

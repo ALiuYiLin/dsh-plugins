@@ -6,9 +6,11 @@
  * commandview consumes the descriptor and renders fixtures through the real
  * chat-markdown-it preview component.
  */
+import { fileURLToPath } from 'node:url'
 import { DEFAULT_DELAY_MS, FIXTURE_ROUTE_PATH, COMMAND_NAME, parseFixtureSelection } from './contracts.ts'
 import type { FixturesPayload } from './contracts.ts'
 import { loadFixtures, selectFixtures } from './fixtures.ts'
+import { provisionDemoFixtures } from './demo-fixtures.ts'
 
 /** The command registry subset this Host plugin reads. */
 interface CommandsService {
@@ -54,6 +56,8 @@ interface WebServerService {
 export interface DevtoolsHostContext {
   readonly commands: CommandsService
   readonly webServer?: WebServerService | undefined
+  /** Profile base directory URL; bundled demo sites are provisioned below it. */
+  readonly baseUrl?: string | undefined
   get?(name: string): unknown
   inject?(dependencies: string[], callback: (scope: DevtoolsHostContext) => void): void
   effect(callback: () => (() => void) | void): () => void
@@ -75,7 +79,7 @@ export async function readFixturesPayload(): Promise<FixturesPayload> {
  * @param rawInput - free-form command input.
  * @returns a command result; errors leave the file list untouched.
  */
-export async function executeChatDevCommand(rawInput: string): Promise<CommandResult> {
+export async function executeChatDevCommand(rawInput: string, profileDir?: string): Promise<CommandResult> {
   let fixtures
   try {
     fixtures = await loadFixtures()
@@ -92,6 +96,22 @@ export async function executeChatDevCommand(rawInput: string): Promise<CommandRe
   if (selected.length === 0) {
     return { kind: 'error', text: `chat-devtools: no fixture matches "${rawInput.trim()}"` }
   }
+  if (profileDir !== undefined) {
+    try {
+      const provisioned = await provisionDemoFixtures(profileDir)
+      if (provisioned.conflicts.length > 0) {
+        return {
+          kind: 'error',
+          text: `chat-devtools: demo id conflict for ${provisioned.conflicts.join(', ')}; remove the non-devtools directory under <profile>/demo/chat-devtools/ or rename the id`,
+        }
+      }
+    } catch (error) {
+      return {
+        kind: 'error',
+        text: `chat-devtools: could not provision demo fixtures: ${error instanceof Error ? error.message : String(error)}`,
+      }
+    }
+  }
   return {
     kind: 'success',
     text: `chat-devtools: replaying ${String(selected.length)} fixture(s): ${selected.map(fixture => fixture.file).join(', ')}`,
@@ -103,11 +123,12 @@ export async function executeChatDevCommand(rawInput: string): Promise<CommandRe
  * @param ctx - Host plugin context.
  */
 export function apply(ctx: DevtoolsHostContext): void {
+  const profileDir = ctx.baseUrl === undefined ? undefined : fileURLToPath(ctx.baseUrl)
   ctx.effect(() => ctx.commands.register({
     name: COMMAND_NAME,
     description: 'Play Markdown fixtures through chat-markdown-it',
     input: { hint: '[all | list | stop | fixture-name...]' },
-    handler: ({ rawInput }) => executeChatDevCommand(rawInput),
+    handler: ({ rawInput }) => executeChatDevCommand(rawInput, profileDir),
   }))
 
   const registerRoute = (scope: DevtoolsHostContext): void => {
@@ -145,3 +166,4 @@ export function apply(ctx: DevtoolsHostContext): void {
 export type { FixturesPayload, FixtureFile, FixtureSelection } from './contracts.ts'
 export { COMMAND_NAME, DEFAULT_DELAY_MS, FIXTURE_ROUTE_PATH, parseFixtureSelection } from './contracts.ts'
 export { DEFAULT_FIXTURES_DIR, loadFixtures, selectFixtures } from './fixtures.ts'
+export { BUNDLED_DEMO_FIXTURES_DIR, BUILTIN_DEMO_MARKER, BUILTIN_DEMO_WORKSPACE, provisionDemoFixtures } from './demo-fixtures.ts'

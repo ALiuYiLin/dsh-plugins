@@ -21,6 +21,8 @@ import type {
 export { NS as CHAT_MARKDOWN_LOCALE_NS } from './locale.ts'
 /** Install the React runtime that compiled inline islands read. */
 export { installIslandRuntime } from './view/islands.tsx'
+/** Supply the sidebar opener used by previewed `:::demo` cards. */
+export { setDemoSidebarRight } from './view/demo-open.ts'
 
 /** Inputs for one fixture rendered through the production assistant view. */
 export interface ChatMarkdownPreviewProps {

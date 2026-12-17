@@ -15,6 +15,7 @@
   "files": [
     "lib",
     "fixtures",
+    "demo-fixtures",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
