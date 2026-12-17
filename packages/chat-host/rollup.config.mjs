@@ -3,7 +3,6 @@ import esbuild from 'rollup-plugin-esbuild'
 
 const external = new Set([
   'esbuild',
-  'sucrase',
   '@dsh-plugins/mdit-contracts',
   ...builtinModules,
   ...builtinModules.map(name => `node:${name}`),

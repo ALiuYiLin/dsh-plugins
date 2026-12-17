@@ -133,7 +133,7 @@ export function registerIslandRoutes(
           sendJson(res, 422, { error: 'code must be a non-empty string' })
           return
         }
-        sendJson(res, 200, { url: retain(compileModule(code)) })
+        sendJson(res, 200, { url: retain(await compileModule(code)) })
       } catch (error) {
         sendJson(res, 422, { error: error instanceof Error ? error.message : 'compile failed' })
       }

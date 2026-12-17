@@ -66,6 +66,7 @@ flowchart LR
 
 ```markdown
 ::: react
+import React, { useState } from 'react'
 function Demo() {
   const [count, setCount] = useState(0)
   return <button onClick={() => setCount(count + 1)}>clicked {count} times</button>
@@ -76,10 +77,8 @@ export default Demo
 
 - Use only when the user asks for an interactive React demo.
 - Use the `::: react` container only; a fenced block tagged `jsx` is ordinary code, not a component.
-- **Do not write any `import` statement.** The Host injects `const React = __runtime.React`; importing or redeclaring `React` causes `Identifier 'React' has already been declared`.
-- Bare names available directly: `useState`, `useEffect`, `useLayoutEffect`, `useMemo`, `useRef`, `useCallback`, `useReducer`, `useContext`, `useId`, `useSyncExternalStore`, `useTransition`, `Fragment`, `createElement`, `createContext`, `forwardRef`, `memo`, `lazy`.
-- For any other React API use `React.xxx`, for example `React.useDeferredValue`, `React.useOptimistic`, `React.Suspense`, `React.Children`, `React.cloneElement`. Do not write `<Suspense>` without first taking `Suspense` from `React`.
-- `react-dom` is not available: no `createPortal`, `createRoot`, `flushSync`, or `useFormStatus`. Use `:::demo` only for other npm packages; it also rejects `react-dom`.
+- The module is standard ESM/TSX: **import React and any hooks/APIs you use explicitly from `react`**, for example `import React, { useState, useDeferredValue, Suspense } from 'react'`. There are no injected global hooks.
+- Inline `::: react` only allows imports from `react` and `react/jsx-runtime`. Do not use `react-dom` (`createPortal`, `createRoot`, `flushSync`, `useFormStatus`) and do not import npm packages or relative files inline; use `:::demo` for those. Dynamic `import()` is rejected.
 - The module must end with `export default`; it cannot receive props and mounts only after the reply settles.
 - Do not use for a static mind map, diagram, or formula.
 

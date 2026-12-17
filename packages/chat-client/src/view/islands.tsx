@@ -73,8 +73,11 @@ async function compile(code: string): Promise<string> {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ code }),
   })
-  if (!response.ok) throw new Error(`compile failed (${String(response.status)})`)
-  const value: unknown = await response.json()
+  const value: unknown = await response.json().catch(() => undefined)
+  if (!response.ok) {
+    const detail = (value as { error?: unknown } | undefined)?.error
+    throw new Error(typeof detail === 'string' ? detail : `compile failed (${String(response.status)})`)
+  }
   const url = (value as { url?: unknown } | null)?.url
   if (typeof url !== 'string') throw new Error('compile response has no url')
   return url
@@ -392,7 +395,6 @@ export function mountIslands(container: HTMLElement): () => void {
     for (const root of roots) root.unmount()
   }
 }
-
 
 
 

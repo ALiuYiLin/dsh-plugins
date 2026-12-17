@@ -28,7 +28,7 @@
 - 流式围栏的正文在每个 chunk 都会重建，包括高亮；冻结的正文块仍只重新解析尾部。
 - 引用式链接和脚注需全文解析，所以定义位于流式冻结边界上方时，在回复结束前会显示为字面量，结束后由完整渲染替换。
 - CRLF 围栏正文或缩进的围栏起始行会退回普通尾部解析，而不是围栏快路径。
-- 作者组件不能 import 模块，也不能接收 props：容器正文就是模块本身，每个结束的回复行都会单独编译。
+- 作者组件只能 import `react` 和 `react/jsx-runtime`；npm 包和相对文件请使用 `:::demo`。它不能接收 props，每个结束的回复行会单独编译自己的模块。
 
 ## 本地文件和图片
 
@@ -39,10 +39,11 @@
 
 ## 作者组件与提示块
 
-`::: react` 携带一个作者模块，并在原位渲染它的默认导出。模块中不能有任何 `import` 语句：Host 会注入 `React` 并解构一组固定的名字，然后编译正文；模块必须以 `export default` 结束：
+`::: react` 携带一个标准 ESM/TSX 模块，并在原位渲染它的默认导出。作者需要显式 import React 和 hooks；模块必须以 `export default` 结束：
 
 ````md
 ::: react
+import React, { useState } from 'react'
 function Counter() {
   const [count, setCount] = useState(0)
   return <button onClick={() => setCount(count + 1)}>点击了 {count} 次</button>
@@ -51,7 +52,7 @@ export default Counter
 :::
 ````
 
-这些名字可以直接使用：`useState`、`useEffect`、`useLayoutEffect`、`useMemo`、`useRef`、`useCallback`、`useReducer`、`useContext`、`useId`、`useSyncExternalStore`、`useTransition`、`Fragment`、`createElement`、`createContext`、`forwardRef`、`memo`、`lazy`。其他 React API 必须通过 `React.xxx` 使用（例如 `React.useDeferredValue`、`React.Suspense`、`React.Children`、`React.cloneElement`）。`react-dom` 不可用，所以 `createPortal`、`createRoot`、`flushSync`、`useFormStatus` 不能用；需要其他 npm 包时请用 `:::demo`。
+Host 使用 esbuild 的 automatic JSX runtime 转换 TSX，然后把结果包装进一个 ESM 外观；其中的 `require` 桥接只把 `react` 和 `react/jsx-runtime` 解析到页面已有的 React 实例。这样能保持只有一份 React，所有 React 导出都可以通过普通 import 使用，不需要注入 hooks 白名单。`react-dom` 不可用，所以 `createPortal`、`createRoot`、`flushSync`、`useFormStatus` 不能用；需要 npm 包或相对文件时请用 `:::demo`。
 
 代码围栏（包括带 `jsx` 标记的块）仍然是普通代码；作者组件必须用 `::: react` 容器。
 
@@ -61,7 +62,7 @@ export default Counter
 
 - 每个容器渲染为惰性 island：`react` island 携带作者模块，提示块 island 携带渲染后的 HTML 和标题。它们都不会作为页面标记执行。
 - 回复结束后，Client 侧把 `react` 模块 POST 到 Host 侧的 `/dsh-markdown-it/compile`，然后导入编译后的 ES 模块；提示块则直接挂载卡片。
-- 编译后的模块从 Client 侧安装的页面运行时读取 React，所以作者代码不需要 import。
+- 编译后的模块通过 `require` 桥接导入 React 和 hooks，桥接读取 Client 侧安装的页面运行时。
 - 编译后的模块在 Host 内存中保留十分钟；页面刷新后从消息内容重新编译。
 - 流式回复中的 island 保持为空，因此组件不会在正文不完整时挂载。
 - 嵌套提示块在外层卡片提交后挂载内部 island。
@@ -156,7 +157,7 @@ graph TD
 |---|---|
 | `packages/mdit-contracts` | 共享的 island 种类、翻译器以及编译/demo 协议类型 |
 | `packages/mdit-render` | markdown-it 管道、GFM/KaTeX/Shiki、增量流式渲染和渲染 env |
-| `packages/chat-host` | Node 侧 Sucrase 编译、esbuild demo 打包、路由和 demo 工具 |
+| `packages/chat-host` | Node 侧 React TSX 编译、esbuild demo 打包、路由和 demo 工具 |
 | `packages/chat-client` | 浏览器入口、React 视图、island 挂载、Markmap/Mermaid 运行时和样式 |
 | `packages/chat-markdown-it` | DSH bundle 清单、patch、locales、docs、skill 以及薄 Host/skill 适配层 |
 

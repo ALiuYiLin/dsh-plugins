@@ -28,7 +28,7 @@ The replacement is a Slot cell shadow: the bundle registers the `assistant-step`
 - A streaming fence body is rebuilt on every chunk, highlighting included. Frozen prose blocks still only re-parse their tail.
 - Reference-style links and footnotes resolve document-wide, so a reference whose definition sits above the streaming freeze boundary renders literally until the reply settles and the full render replaces it.
 - A CRLF fence body or an indented fence opening keeps the ordinary tail parse instead of the fence fast path.
-- Author components cannot import modules or take props: the container body is the module itself, and it is compiled separately for every settled row.
+- Author components can import only `react` and `react/jsx-runtime`; npm packages and relative files belong in `:::demo`. They cannot take props, and each settled row compiles its own module.
 
 ## Local files and images
 
@@ -38,10 +38,11 @@ The replacement is a Slot cell shadow: the bundle registers the `assistant-step`
 - A file link is inert when the Chat owner supplies no `openFile`.
 ## Author components and callouts
 
-`::: react` carries an author module and renders its default export in place. It must not contain any `import` statement: the Host injects `React` and destructures a fixed set of names before compiling the body, and the module must end with `export default`:
+`::: react` carries a standard ESM/TSX module and renders its default export in place. The author imports React and hooks explicitly; the module must end with `export default`:
 
 ````md
 ::: react
+import React, { useState } from 'react'
 function Counter() {
   const [count, setCount] = useState(0)
   return <button onClick={() => setCount(count + 1)}>clicked {count} times</button>
@@ -50,7 +51,7 @@ export default Counter
 :::
 ````
 
-These names are available directly: `useState`, `useEffect`, `useLayoutEffect`, `useMemo`, `useRef`, `useCallback`, `useReducer`, `useContext`, `useId`, `useSyncExternalStore`, `useTransition`, `Fragment`, `createElement`, `createContext`, `forwardRef`, `memo`, and `lazy`. Every other React API must go through `React.xxx` (for example `React.useDeferredValue`, `React.Suspense`, `React.Children`, `React.cloneElement`). `react-dom` is not available, so `createPortal`, `createRoot`, `flushSync`, and `useFormStatus` cannot be used; for other npm packages, use `:::demo`.
+The Host transforms TSX with esbuild's automatic JSX runtime, then wraps the result in an ESM facade whose `require` bridge resolves only `react` and `react/jsx-runtime` to the page's existing React instance. This keeps a single React copy and makes all React exports available through ordinary imports, with no injected hook whitelist. `react-dom` is not available, so `createPortal`, `createRoot`, `flushSync`, and `useFormStatus` cannot be used; for npm packages or relative files, use `:::demo`.
 
 Fenced code, including a block tagged `jsx`, remains ordinary code; use the `::: react` container for an author component.
 
@@ -60,7 +61,7 @@ How it runs:
 
 - Each container renders as an inert island: a `react` island carries the author module, a callout island carries its rendered HTML plus title. Neither executes as page markup.
 - When the row settles, the Client half posts a `react` module to `/dsh-markdown-it/compile` on the Host half and imports the compiled ES module, or mounts the callout card directly.
-- The compiled module reads React from a page runtime the Client half installs, so author code needs no imports.
+- The compiled module imports React and hooks through its `require` bridge, which reads the page runtime the Client half installs.
 - Compiled modules live in Host memory for ten minutes; a page refresh recompiles from the message content.
 - A streaming row keeps its islands empty, so a component never mounts against a partial body.
 - A nested callout mounts its inner islands after the outer card commits.
@@ -153,7 +154,7 @@ The code is split into focused workspace packages. Only `packages/chat-markdown-
 |---|---|
 | `packages/mdit-contracts` | Shared island kinds, translator and compile/demo protocol types |
 | `packages/mdit-render` | markdown-it pipeline, GFM/KaTeX/Shiki, incremental streaming and render env |
-| `packages/chat-host` | Node-side Sucrase compile, esbuild demo bundling, routes and demo tool |
+| `packages/chat-host` | Node-side React TSX compilation, esbuild demo bundling, routes and demo tool |
 | `packages/chat-client` | Browser entry, React views, island mounting, Markmap/Mermaid runtimes and styles |
 | `packages/chat-markdown-it` | DSH bundle manifest, patch, locales, docs, skill and thin Host/skill adapters |
 
@@ -197,8 +198,6 @@ The note tells the model to render Markmap, Mermaid, KaTeX, callouts, `:::react`
 ## Contract source
 
 `packages/chat-client/src/contracts.ts` mirrors the DeepSeek Harness browser contracts this bundle reads (`conversation.chat.node` and its `assistant-step` payload) as shipped with dsh 0.3.0-rc.2. The package declares `engines.dsh: ^0.3.0-rc.2`; re-read `@deepseek-ai/dsh-client-ui-chat` and `@deepseek-ai/dsh-client-ui-slots` before widening that range.
-
-
 
 
 

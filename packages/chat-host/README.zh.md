@@ -6,7 +6,7 @@
 
 ## 职责
 
-- `compileModule`：注入页面 React 运行时约定，然后用 Sucrase 转换 JSX/TSX
+- `compileModule`：校验显式的 React import，用 esbuild automatic JSX 转换 TSX，并包装成 ESM 外观；其中的 `require` 桥接读取页面 React 运行时
 - `buildDemo`：用 esbuild 打包 demo 入口，支持相对导入、npm 包、CSS 和本地图片
 - `resolveDemoEntry`：跨工作区解析稳定 demo id，同时保留旧的 turn/step 相对路径兼容
 - `createDemoId`：生成稳定的 `d-<hex>` id
@@ -14,7 +14,7 @@
 - `createDemoCheckTool`：构造面向模型的 `demo_check` 工具定义
 - `openWithDefaultApp`（内部）：用系统默认应用打开 demo
 
-这个包只运行在 Node 侧。它依赖 `esbuild` 和 `sucrase`，构建库时二者保持 external；不包含任何 React 视图代码。
+这个包只运行在 Node 侧。它使用 `esbuild` 做 TSX/JSX 转换和 import 分析；内联组件只允许导入 `react` 和 `react/jsx-runtime`。不包含任何 React 视图代码。作者模块现在是标准 ESM：显式导入 React 和 hooks，不再注入 hook 名字。
 
 ## 构建和测试
 

@@ -6,7 +6,7 @@ Node-side compilation and demo services for the chat Markdown plugin. It compile
 
 ## Responsibilities
 
-- `compileModule`: injects the page React runtime contract, then transpiles JSX/TSX with Sucrase
+- `compileModule`: validates explicit React imports, transpiles TSX with esbuild automatic JSX, and wraps the result in an ESM facade whose `require` bridge reads the page React runtime
 - `buildDemo`: bundles a demo entry with esbuild, including relative imports, npm packages, CSS and local images
 - `resolveDemoEntry`: resolves stable demo ids across workspace directories, with legacy turn/step relative paths kept for compatibility
 - `createDemoId`: creates a stable `d-<hex>` id
@@ -14,7 +14,7 @@ Node-side compilation and demo services for the chat Markdown plugin. It compile
 - `createDemoCheckTool`: builds the model-facing `demo_check` tool definition
 - `openWithDefaultApp` (internal): opens a demo with the operating system's default app
 
-The package is Node-only. It uses `esbuild` and `sucrase`; both are externalized in the library build. It has no React view code.
+The package is Node-only. It uses `esbuild` for TSX/JSX transformation and import analysis; `react` and `react/jsx-runtime` are the only inline imports allowed. It has no React view code. Author modules are standard ESM now: they import React and hooks explicitly, with no injected hook names.
 
 ## Build and tests
 
