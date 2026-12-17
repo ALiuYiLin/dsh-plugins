@@ -61,7 +61,7 @@ test('serves a static demo site and its relative assets', async () => {
   const { routes, webServer } = routeTable()
   const dispose = registerIslandRoutes(webServer, root)
   try {
-    const staticRoute = routes.get('/dsh-markdown-it/demo/')
+    const staticRoute = routes.get('/dsh-markdown-it/demo')
     assert.ok(staticRoute)
     const html = responseDouble()
     await staticRoute.handler(

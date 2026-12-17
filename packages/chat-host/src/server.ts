@@ -39,7 +39,7 @@ const MAX_SOURCE_BYTES = 256 * 1024
 /** Largest single static demo file served to the iframe. */
 const MAX_DEMO_FILE_BYTES = 16 * 1024 * 1024
 
-const DEMO_FILES_PREFIX = '/dsh-markdown-it/demo/'
+const DEMO_FILES_PREFIX = '/dsh-markdown-it/demo'
 const OPEN_PATH = '/dsh-markdown-it/open'
 const MERMAID_PATH = '/dsh-markdown-it/mermaid.js'
 const MARKMAP_PATH = '/dsh-markdown-it/markmap.js'
@@ -161,7 +161,7 @@ export function registerIslandRoutes(
       const pathname = (req.url ?? '').split('?')[0] ?? ''
       let rest: string
       try {
-        rest = decodeURIComponent(pathname.slice(DEMO_FILES_PREFIX.length))
+        rest = decodeURIComponent(pathname.slice(DEMO_FILES_PREFIX.length + 1))
       } catch {
         sendJson(res, 400, { error: 'invalid demo path' })
         return
