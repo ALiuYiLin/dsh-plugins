@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>chat-devtools protocol demo fixture</title>
+    <style>
+      :root { font-family: system-ui, sans-serif; color-scheme: light; }
+      body { margin: 0; padding: 20px; color: #1f2937; background: #ffffff; }
+      html[data-demo-theme='dark'] body { color: #f3f4f6; background: #111827; }
+      h1 { margin: 0 0 12px; font-size: 22px; }
+      p { margin: 8px 0; }
+      code { font-size: 13px; }
+      button { margin-top: 8px; padding: 7px 12px; border: 1px solid #94a3b8; border-radius: 6px; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>chat-devtools protocol demo fixture</h1>
+      <p data-demo-status>pending</p>
+      <p data-demo-theme>theme: waiting</p>
+      <p data-demo-sandbox>sandbox: checking</p>
+      <p data-demo-storage>storage: checking</p>
+      <p data-demo-resize>resize: waiting</p>
+      <button type="button" data-demo-theme-toggle>local theme marker: light</button>
+    </main>
+    <script type="module" src="./assets/app.js"></script>
+  </body>
+</html>

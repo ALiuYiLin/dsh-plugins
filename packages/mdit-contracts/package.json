@@ -1,0 +1,20 @@
+{
+  "name": "@dsh-plugins/mdit-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": ["lib", "README.md", "README.zh.md"],
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "import": "./lib/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rollup -c && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "clean": "node -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\""
+  }
+}

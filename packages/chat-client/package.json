@@ -1,0 +1,53 @@
+{
+  "name": "@dsh-plugins/chat-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": ["lib", "README.md", "README.zh.md"],
+  "main": "./lib/index.js",
+  "types": "./lib/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "import": "./lib/index.js"
+    },
+    "./markmap-entry": {
+      "types": "./lib/markmap-entry.d.ts",
+      "import": "./lib/markmap-entry.js"
+    },
+    "./mermaid-entry": {
+      "types": "./lib/mermaid-entry.d.ts",
+      "import": "./lib/mermaid-entry.js"
+    },
+    "./react-compiler-entry": {
+      "types": "./lib/react-compiler-entry.d.ts",
+      "import": "./lib/react-compiler-entry.js"
+    },
+    "./preview": {
+      "types": "./lib/preview.d.ts",
+      "import": "./lib/preview.js"
+    }
+  },
+  "scripts": {
+    "build": "rollup -c && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test test/blocks.test.ts test/demo-open.test.ts test/react-compiler.test.ts",
+    "clean": "node -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\""
+  },
+  "dependencies": {
+    "@dsh-plugins/mdit-contracts": "workspace:*",
+    "@dsh-plugins/mdit-render": "workspace:*",
+    "@markmap/parse": "^1.1.2",
+    "@markmap/render": "^1.1.2",
+    "@markmap/toolbar": "^1.1.2",
+    "@markmap/view": "^1.1.2",
+    "katex": "^0.19.1",
+    "mermaid": "^11.17.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sucrase": "^3.35.1"
+  },
+  "devDependencies": {
+    "@types/react-dom": "^19.3.0"
+  }
+}

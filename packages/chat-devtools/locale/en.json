@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Chat devtools",
+    "description": "Replays local Markdown fixture files through the chat Markdown renderer with /chat-dev. Fixtures render one at a time and never call a model."
+  }
+}
