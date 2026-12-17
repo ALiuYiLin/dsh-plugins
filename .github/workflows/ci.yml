@@ -36,6 +36,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # typecheck + unit tests + build (the build also runs the bundle smoke).
+      # build emits internal declarations, then typecheck + unit tests run (the build also runs the bundle smoke).
       - name: Verify
         run: pnpm verify

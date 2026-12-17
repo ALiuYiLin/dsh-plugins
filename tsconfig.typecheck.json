@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@dsh-plugins/mdit-contracts": ["./packages/mdit-contracts/src/index.ts"],
+      "@dsh-plugins/mdit-render": ["./packages/mdit-render/src/index.ts"],
+      "@dsh-plugins/chat-host": ["./packages/chat-host/src/index.ts"],
+      "@dsh-plugins/chat-client/preview": ["./packages/chat-client/src/preview.tsx"]
+    }
+  },
+  "include": ["packages/*/src", "packages/*/test"]
+}
