@@ -79,12 +79,13 @@ d-1a2b3c4d
 :::
 ````
 
-- `demo_check` 是 Host 工具，会创建带稳定 id 的 demo 目录，并返回 id 和目录。用你自己的工具链在那里构建站点；文件夹必须包含 `index.html` 以及它引用的所有资源（推荐相对 URL）。工具不负责编译、打包或安装依赖。
-- 构建完成后调用 `demo_check`，传入该 `id` 和 `path: "index.html"` 来验证；它只检查文件存在并返回可直接使用的 `:::demo` 块。
-- Host 把整个 demo 目录通过 `/dsh-markdown-it/demo/<id>/...` 作为静态文件提供。没有 esbuild demo 打包器、npm 依赖解析、React 运行时 shim 或 3 MiB bundle 限制。
-- iframe 使用 `allow-scripts allow-forms allow-modals allow-popups` 且**不包含** `allow-same-origin` 的 sandbox：demo 脚本无法读取父页面 DOM、cookie 或 localStorage。它在回复结束后加载 `index.html`；流式回复中的 island 保持为空。
+- `demo_check` 是 Host 工具，会创建带稳定 id 的 demo 目录，并返回 id 和目录。用你自己的工具链在那里构建站点——可以创建 `package.json`、用 pnpm/npm（或其他包管理器）安装依赖并运行项目构建；构建产物必须是 `dist/index.html`，它引用的所有资源都放在 `dist/` 下（推荐相对 URL）。工具不负责编译、打包或安装依赖。
+- 构建完成后调用 `demo_check`，传入该 `id` 和 `path: "dist/index.html"` 来验证；它只检查文件存在并返回可直接使用的 `:::demo` 块。
+- Host 把整个 demo 目录通过 `/dsh-markdown-it/demo/<id>/...` 作为静态文件提供，预览入口是 `dist/index.html`。没有 esbuild demo 打包器、npm 依赖解析、React 运行时 shim 或 3 MiB bundle 限制。
+- 为了“打开”按钮，Host 还会在一个临时端口启动一个仅监听 loopback 的小型静态服务器，并通过 `/dsh-markdown-it/demo-origin` 公布地址。DSH 的 Browser 标签页是独立的 webview：从桌面应用的 `dsh-app://app` 源导航到 DSH API 端口属于跨站请求，Host 的 API 源围栏会正确拒绝。这个专用源只提供 demo 文件（不含 DSH API），让右侧边栏浏览器可以加载 `dist/index.html`，同时不削弱 API 围栏。
+- iframe 使用 `allow-scripts allow-forms allow-modals allow-popups` 且**不包含** `allow-same-origin` 的 sandbox：demo 脚本无法读取父页面 DOM、cookie 或 localStorage。它在回复结束后加载 `dist/index.html`；流式回复中的 island 保持为空。
 - Demo 页面可以选择向父页面发送 `{ type: 'dsh-demo:resize', height }` 和 `{ type: 'dsh-demo:ready' }`，并接收 `{ type: 'dsh-demo:theme', theme }`。如果不发送这些消息，iframe 保持默认 480px 高度并使用自己的样式。
-- Demo 卡片工具栏可以用系统默认程序打开 `index.html`。
+- Demo 卡片工具栏通过 DSH 内置的 `sidebarRight.openTab('browser', ...)` 在该 loopback demo 源上打开 `dist/index.html`，而不是使用系统默认程序。如果 Browser 标签类型被禁用，卡片会显示内联错误。
 - `:::mermaid` 容器通过懒加载的 Mermaid 模块渲染图表。
 - `:::markmap` 容器通过懒加载的 Markmap 模块渲染思维导图。
 - 行内/块级 TeX 用 KaTeX 渲染，字体由 Host 提供。
@@ -158,7 +159,7 @@ graph TD
 |---|---|
 | `packages/mdit-contracts` | 共享的 island 种类、页面运行时全局变量和翻译器类型 |
 | `packages/mdit-render` | markdown-it 管道、GFM/KaTeX/Shiki、增量流式渲染和渲染 env |
-| `packages/chat-host` | Node 侧静态 demo 路由、脚本提供、打开路由和 demo 工具 |
+| `packages/chat-host` | Node 侧静态 demo 路由、脚本提供和 demo 工具 |
 | `packages/chat-client` | 浏览器入口、React 视图、sandbox iframe demo 外壳、内联 TSX 转译器、Markmap/Mermaid 运行时和样式 |
 | `packages/chat-markdown-it` | DSH bundle 清单、patch、locales、docs、skill 以及薄 Host/skill 适配层 |
 

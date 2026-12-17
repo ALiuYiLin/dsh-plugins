@@ -55,17 +55,18 @@ function routeTable() {
 test('serves a static demo site and its relative assets', async () => {
   const root = await mkdtemp(join(tmpdir(), 'dsh-demo-route-'))
   const dir = join(root, 'ws', 'd-a1b2c3d4')
-  await mkdir(join(dir, 'assets'), { recursive: true })
-  await writeFile(join(dir, 'index.html'), '<!doctype html><link rel="stylesheet" href="assets/app.css"><h1>static demo</h1>')
-  await writeFile(join(dir, 'assets', 'app.css'), 'h1 { color: red }')
+  await mkdir(join(dir, 'dist', 'assets'), { recursive: true })
+  await writeFile(join(dir, 'dist', 'index.html'), '<!doctype html><link rel="stylesheet" href="assets/app.css"><h1>static demo</h1>')
+  await writeFile(join(dir, 'dist', 'assets', 'app.css'), 'h1 { color: red }')
   const { routes, webServer } = routeTable()
   const dispose = registerIslandRoutes(webServer, root)
   try {
     const staticRoute = routes.get('/dsh-markdown-it/demo')
     assert.ok(staticRoute)
+    assert.equal(routes.has('/dsh-markdown-it/open'), false)
     const html = responseDouble()
     await staticRoute.handler(
-      requestDouble('GET', '', '/dsh-markdown-it/demo/d-a1b2c3d4/index.html'),
+      requestDouble('GET', '', '/dsh-markdown-it/demo/d-a1b2c3d4/dist/index.html'),
       html.response,
     )
     assert.equal(html.recorded.status, 200)
@@ -75,7 +76,7 @@ test('serves a static demo site and its relative assets', async () => {
 
     const css = responseDouble()
     await staticRoute.handler(
-      requestDouble('GET', '', '/dsh-markdown-it/demo/d-a1b2c3d4/assets/app.css'),
+      requestDouble('GET', '', '/dsh-markdown-it/demo/d-a1b2c3d4/dist/assets/app.css'),
       css.response,
     )
     assert.equal(css.recorded.status, 200)
@@ -84,17 +85,25 @@ test('serves a static demo site and its relative assets', async () => {
 
     const missing = responseDouble()
     await staticRoute.handler(
-      requestDouble('GET', '', '/dsh-markdown-it/demo/d-a1b2c3d4/missing.js'),
+      requestDouble('GET', '', '/dsh-markdown-it/demo/d-a1b2c3d4/dist/missing.js'),
       missing.response,
     )
     assert.equal(missing.recorded.status, 404)
 
     const traversal = responseDouble()
     await staticRoute.handler(
-      requestDouble('GET', '', '/dsh-markdown-it/demo/d-a1b2c3d4/..%2Fsecret.txt'),
+      requestDouble('GET', '', '/dsh-markdown-it/demo/d-a1b2c3d4/dist/..%2Fsecret.txt'),
       traversal.response,
     )
     assert.equal(traversal.recorded.status, 404)
+
+    const defaultEntry = responseDouble()
+    await staticRoute.handler(
+      requestDouble('GET', '', '/dsh-markdown-it/demo/d-a1b2c3d4'),
+      defaultEntry.response,
+    )
+    assert.equal(defaultEntry.recorded.status, 200)
+    assert.match(defaultEntry.recorded.body, /static demo/u)
   } finally {
     dispose()
   }
@@ -119,42 +128,25 @@ test('serves the browser-side React compiler module', async () => {
   }
 })
 
-test('opens a demo by stable id through the injected opener', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'dsh-demo-open-'))
+test('advertises a loopback-only origin for the DSH sidebar browser', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'dsh-demo-browser-'))
   const dir = join(root, 'ws', 'd-a1b2c3d4')
-  await mkdir(dir, { recursive: true })
-  const entry = join(dir, 'index.html')
-  await writeFile(entry, '<h1>open me</h1>')
-  const opened: string[] = []
+  await mkdir(join(dir, 'dist'), { recursive: true })
+  await writeFile(join(dir, 'dist', 'index.html'), '<h1>sidebar browser demo</h1>')
   const { routes, webServer } = routeTable()
-  const dispose = registerIslandRoutes(webServer, root, { openPath: async path => { opened.push(path) } })
+  const dispose = registerIslandRoutes(webServer, root)
   try {
-    const openRoute = routes.get('/dsh-markdown-it/open')
-    assert.ok(openRoute)
-    const response = responseDouble()
-    await openRoute.handler(requestDouble('POST', JSON.stringify({ id: 'd-a1b2c3d4' })), response.response)
-    assert.equal(response.recorded.status, 200)
-    assert.deepEqual(opened, [entry])
-  } finally {
-    dispose()
-  }
-})
-
-test('refuses to open a path outside the demo root', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'dsh-demo-open-'))
-  const opened: string[] = []
-  const { routes, webServer } = routeTable()
-  const dispose = registerIslandRoutes(webServer, root, { openPath: async path => { opened.push(path) } })
-  try {
-    const openRoute = routes.get('/dsh-markdown-it/open')
-    assert.ok(openRoute)
-    const response = responseDouble()
-    await openRoute.handler(
-      requestDouble('POST', JSON.stringify({ entry: join(tmpdir(), 'outside.html') })),
-      response.response,
-    )
-    assert.equal(response.recorded.status, 403)
-    assert.deepEqual(opened, [])
+    const descriptor = routes.get('/dsh-markdown-it/demo-origin')
+    assert.ok(descriptor)
+    const advertised = responseDouble()
+    await descriptor.handler(requestDouble('GET', '', '/dsh-markdown-it/demo-origin'), advertised.response)
+    assert.equal(advertised.recorded.status, 200)
+    const { origin } = JSON.parse(advertised.recorded.body) as { origin: string }
+    assert.match(origin, /^http:\/\/127\.0\.0\.1:\d+$/u)
+    const page = await fetch(`${origin}/dsh-markdown-it/demo/d-a1b2c3d4/dist/index.html`)
+    assert.equal(page.status, 200)
+    assert.equal(page.headers.get('content-type'), 'text/html; charset=utf-8')
+    assert.match(await page.text(), /sidebar browser demo/u)
   } finally {
     dispose()
   }

@@ -15,5 +15,5 @@ export {
 export type { DemoLookup } from './demo.ts'
 export { createDemoCheckTool } from './demo-tool.ts'
 export type { DemoCheckError, DemoCheckTool, DemoCheckValue, ToolsService } from './demo-tool.ts'
-export { registerIslandRoutes } from './server.ts'
+export { DEMO_BROWSER_ORIGIN_PATH, registerIslandRoutes } from './server.ts'
 export type { HostRouteOptions, HostWebServer } from './server.ts'

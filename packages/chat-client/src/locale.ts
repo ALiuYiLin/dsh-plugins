@@ -42,8 +42,8 @@ export const en: Record<string, string> = {
   'markmap.exitFullscreen': 'Exit fullscreen',
   'markmap.close': 'Close fullscreen',
   'markmap.fullscreenLabel': 'Markmap mindmap fullscreen preview',
-  'demo.open': 'Open',
-  'demo.openFailed': 'Could not open the file',
+  'demo.open': 'Open in sidebar',
+  'demo.openFailed': 'Could not open in the sidebar browser',
   'demo.copy': 'Copy code',
   'demo.copied': 'Copied',
   'demo.viewSource': 'View source',
@@ -86,8 +86,8 @@ export const zh: Record<string, string> = {
   'markmap.exitFullscreen': '退出全屏',
   'markmap.close': '关闭全屏',
   'markmap.fullscreenLabel': 'Markmap 思维导图全屏预览',
-  'demo.open': '打开',
-  'demo.openFailed': '无法打开文件',
+  'demo.open': '在侧边栏中打开',
+  'demo.openFailed': '无法在侧边栏浏览器中打开',
   'demo.copy': '复制代码',
   'demo.copied': '已复制',
   'demo.viewSource': '查看源码',
@@ -95,7 +95,6 @@ export const zh: Record<string, string> = {
   'demo.collapse': '收起代码',
   'demo.frameTitle': '交互演示',
 }
-
 
 
 

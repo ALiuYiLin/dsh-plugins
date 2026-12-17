@@ -76,8 +76,8 @@ function renderContainer(
       description: descriptionHtml,
       labels: {
         loading: demoLabel('demo.loading', env.demoLabels?.loading ?? 'Loading demo…'),
-        open: demoLabel('demo.open', env.demoLabels?.open ?? 'Open'),
-        openFailed: demoLabel('demo.openFailed', env.demoLabels?.openFailed ?? 'Could not open the file'),
+        open: demoLabel('demo.open', env.demoLabels?.open ?? 'Open in sidebar'),
+        openFailed: demoLabel('demo.openFailed', env.demoLabels?.openFailed ?? 'Could not open in the sidebar browser'),
         copy: demoLabel('demo.copy', env.demoLabels?.copy ?? 'Copy code'),
         copied: demoLabel('demo.copied', env.demoLabels?.copied ?? 'Copied'),
         viewSource: demoLabel('demo.viewSource', env.demoLabels?.viewSource ?? 'View source'),
@@ -146,7 +146,6 @@ export function applyContainers(md: MarkdownIt): void {
     return renderContainer(token, env as MarkdownEnv, md)
   }
 }
-
 
 
 

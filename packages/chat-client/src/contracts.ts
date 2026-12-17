@@ -119,9 +119,31 @@ export interface ClientContext {
   readonly slots: SlotsService
   readonly locale: LocaleService
   /**
+   * Look up an optional service without making it a hard dependency.
+   * @param name - Cordis service name.
+   * @returns the service, or undefined when absent.
+   */
+  get?(name: string): unknown
+  /**
+   * Run a callback when optional services become available.
+   * @param dependencies - service names to wait for.
+   * @param callback - receives the narrowed client scope.
+   */
+  inject?(dependencies: string[], callback: (scope: ClientContext) => void): void
+  /**
    * Run a resource setup and own its cleanup.
    * @param callback - setup returning an optional disposer.
    * @returns disposer removing the effect.
    */
   effect(callback: () => (() => void) | void): () => void
+}
+
+/** The DSH right-Sidebar navigation service subset this bundle uses. */
+export interface SidebarRightService {
+  /**
+   * Open one right-Sidebar page type.
+   * @param kind - registered page type; `browser` is the built-in HTTP(S) tab.
+   * @param options - page parameters, including the URL for the browser tab.
+   */
+  openTab(kind: string, options?: { readonly params?: { readonly url?: string } }): void
 }

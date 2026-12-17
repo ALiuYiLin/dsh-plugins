@@ -10,7 +10,7 @@ Browser-side UI and DSH integration for the chat Markdown plugin.
 - Assistant row rendering (`src/view/AssistantStepView.tsx`) and streaming Markdown blocks
 - Island mounting (`src/view/islands.tsx`): transpiles `::: react` in the browser and mounts `::: demo` as a sandboxed iframe
 - Inline React transpiler (`src/react-compiler.ts`): lazy-loaded Sucrase/TSX transform; only `react` and `react/jsx-runtime` imports are allowed; `react-dom` is not available
-- Demo shell (`src/view/DemoShell.tsx`): sandboxed iframe, open button, optional height/theme postMessage bridge
+- Demo shell (`src/view/DemoShell.tsx`): sandboxed iframe, optional height/theme postMessage bridge, and an Open button that asks the Host for its loopback demo origin and loads `dist/index.html` in DSH's right-Sidebar Browser tab through the optional `sidebarRight` service
 - Diagram UI: Markmap node shapes, Level folding, fullscreen preview; Mermaid zoom/pan/fullscreen
 - All VitePress-derived styles scoped under `.dsh-mdit`
 - Lazy entry points: `markmap-entry`, `mermaid-entry`, `react-compiler-entry`

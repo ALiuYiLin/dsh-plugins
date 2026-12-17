@@ -1,14 +1,15 @@
 /**
- * Host routes that serve static demo sites, open a demo entry in the desktop,
- * and serve the browser-side optional modules (Mermaid, Markmap, the React
- * transpiler and KaTeX fonts). No source is compiled or bundled here.
+ * Host routes that serve static demo sites and the browser-side optional
+ * modules (Mermaid, Markmap, the React transpiler and KaTeX fonts). No source
+ * is compiled or bundled here. Demo previews open in DSH's own right-sidebar
+ * Browser tab via the Client service, not through a Host platform opener.
  */
 import { readFile, stat } from 'node:fs/promises'
+import { createServer } from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
+import { dirname, extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { resolveDemoAsset, resolveDemoEntry } from './demo.ts'
-import { openWithDefaultApp } from './open.ts'
+import { DEMO_ENTRY, resolveDemoAsset } from './demo.ts'
 
 /** The subset of the Host WebServer service these routes use. */
 export interface HostWebServer {
@@ -20,10 +21,8 @@ export interface HostWebServer {
   }): () => void
 }
 
-/** Route hooks the composition may override; tests supply the opener. */
+/** Route hooks the composition may override; tests supply temporary assets. */
 export interface HostRouteOptions {
-  /** Open one validated demo entry; defaults to the platform opener. */
-  readonly openPath?: (entry: string) => Promise<void>
   /** Mermaid ES module served to the page; defaults beside the Host bundle. */
   readonly mermaidScript?: string
   /** Markmap ES module served to the page; defaults beside the Host bundle. */
@@ -34,35 +33,16 @@ export interface HostRouteOptions {
   readonly katexFonts?: string
 }
 
-/** Largest JSON request body accepted by the open route. */
-const MAX_SOURCE_BYTES = 256 * 1024
 /** Largest single static demo file served to the iframe. */
 const MAX_DEMO_FILE_BYTES = 16 * 1024 * 1024
 
 const DEMO_FILES_PREFIX = '/dsh-markdown-it/demo'
-const OPEN_PATH = '/dsh-markdown-it/open'
+/** Same-origin Host endpoint advertising the loopback demo server used by DSH's Browser tab. */
+export const DEMO_BROWSER_ORIGIN_PATH = '/dsh-markdown-it/demo-origin'
 const MERMAID_PATH = '/dsh-markdown-it/mermaid.js'
 const MARKMAP_PATH = '/dsh-markdown-it/markmap.js'
 const REACT_COMPILER_PATH = '/dsh-markdown-it/react-compiler.js'
 const KATEX_FONTS_PREFIX = '/dsh-markdown-it/katex/fonts'
-
-/**
- * Read a request body up to the source limit.
- * @param req - the incoming request.
- * @returns the request body text.
- * @throws when the body exceeds the limit.
- */
-async function readBody(req: IncomingMessage): Promise<string> {
-  const chunks: Buffer[] = []
-  let size = 0
-  for await (const chunk of req) {
-    const buffer = typeof chunk === 'string' ? Buffer.from(chunk) : chunk
-    size += buffer.length
-    if (size > MAX_SOURCE_BYTES) throw new Error('source too large')
-    chunks.push(buffer)
-  }
-  return Buffer.concat(chunks).toString('utf8')
-}
 
 /**
  * Answer one JSON response.
@@ -102,10 +82,52 @@ function contentType(file: string): string {
 }
 
 /**
- * Register the static demo, open, Mermaid/Markmap/compiler, and KaTeX routes.
+ * Serve one demo file. Shared by the DSH web route and the dedicated loopback
+ * server that DSH's right-Sidebar Browser tab navigates to.
+ * @param demoRoot - demo root directory.
+ * @param req - incoming request.
+ * @param res - response to write.
+ */
+async function serveDemoFile(demoRoot: string, req: IncomingMessage, res: ServerResponse): Promise<void> {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    sendJson(res, 405, { error: 'method not allowed' })
+    return
+  }
+  const pathname = (req.url ?? '').split('?')[0] ?? ''
+  let rest: string
+  try {
+    rest = decodeURIComponent(pathname.slice(DEMO_FILES_PREFIX.length + 1))
+  } catch {
+    sendJson(res, 400, { error: 'invalid demo path' })
+    return
+  }
+  const parts = rest.replace(/\\/gu, '/').split('/')
+  const id = parts[0] ?? ''
+  const file = parts.slice(1).join('/') || DEMO_ENTRY
+  try {
+    const entry = await resolveDemoAsset(demoRoot, id, file)
+    const info = await stat(entry)
+    if (info.size > MAX_DEMO_FILE_BYTES) {
+      sendJson(res, 413, { error: 'demo asset is too large' })
+      return
+    }
+    const data = await readFile(entry)
+    res.writeHead(200, {
+      'content-type': contentType(entry),
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+    })
+    res.end(req.method === 'HEAD' ? undefined : data)
+  } catch (error) {
+    sendJson(res, 404, { error: error instanceof Error ? error.message : 'demo asset not found' })
+  }
+}
+
+/**
+ * Register the static demo, Mermaid/Markmap/compiler, and KaTeX routes.
  * @param webServer - the Host WebServer service.
  * @param demoRoot - directory holding demo workspaces and demo directories.
- * @param options - route hooks, such as a test opener.
+ * @param options - asset hooks, such as test fixture scripts and fonts.
  * @returns a disposer removing the routes.
  */
 export function registerIslandRoutes(
@@ -153,88 +175,54 @@ export function registerIslandRoutes(
     path: DEMO_FILES_PREFIX,
     kind: 'prefix',
     auth: 'anonymous',
+    handler: (req, res) => serveDemoFile(demoRoot, req, res),
+  })
+
+  // DSH's Browser tab is a separate webview/document. Navigating it from the
+  // desktop app's dsh-app:// origin to the DSH HTTP port carries a cross-site
+  // Fetch-Metadata marker, which the Host's API origin fence correctly rejects
+  // for every route, including anonymous ones. Serve static demo files on a
+  // tiny loopback-only HTTP origin instead; it has no DSH API and only exposes
+  // the same read-only demo files. The Client discovers its ephemeral origin
+  // through a same-origin descriptor route.
+  const demoBrowserServer = createServer((req, res) => {
+    void serveDemoFile(demoRoot, req, res).catch(error => {
+      if (!res.headersSent) {
+        sendJson(res, 500, { error: error instanceof Error ? error.message : 'demo server error' })
+      } else {
+        res.destroy()
+      }
+    })
+  })
+  const demoBrowserOrigin = new Promise<string>((resolveOrigin, rejectOrigin) => {
+    demoBrowserServer.once('error', rejectOrigin)
+    demoBrowserServer.listen(0, '127.0.0.1', () => {
+      const address = demoBrowserServer.address()
+      if (typeof address === 'object' && address !== null) resolveOrigin(`http://127.0.0.1:${address.port}`)
+      else rejectOrigin(new Error('demo browser server has no address'))
+    })
+  })
+  // The descriptor may never be requested; keep a bind failure handled.
+  void demoBrowserOrigin.catch(() => {})
+  const disposeDemoOrigin = webServer.register({
+    path: DEMO_BROWSER_ORIGIN_PATH,
+    kind: 'exact',
+    auth: 'anonymous',
     handler: async (req, res) => {
       if (req.method !== 'GET' && req.method !== 'HEAD') {
         sendJson(res, 405, { error: 'method not allowed' })
         return
       }
-      const pathname = (req.url ?? '').split('?')[0] ?? ''
-      let rest: string
       try {
-        rest = decodeURIComponent(pathname.slice(DEMO_FILES_PREFIX.length + 1))
-      } catch {
-        sendJson(res, 400, { error: 'invalid demo path' })
-        return
-      }
-      const parts = rest.replace(/\\/gu, '/').split('/')
-      const id = parts[0] ?? ''
-      const file = parts.slice(1).join('/') || 'index.html'
-      try {
-        const entry = await resolveDemoAsset(demoRoot, id, file)
-        const info = await stat(entry)
-        if (info.size > MAX_DEMO_FILE_BYTES) {
-          sendJson(res, 413, { error: 'demo asset is too large' })
+        const origin = await demoBrowserOrigin
+        if (req.method === 'HEAD') {
+          res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
+          res.end()
           return
         }
-        const data = await readFile(entry)
-        res.writeHead(200, {
-          'content-type': contentType(entry),
-          'cache-control': 'no-store',
-          'x-content-type-options': 'nosniff',
-        })
-        res.end(req.method === 'HEAD' ? undefined : data)
+        sendJson(res, 200, { origin })
       } catch (error) {
-        sendJson(res, 404, { error: error instanceof Error ? error.message : 'demo asset not found' })
-      }
-    },
-  })
-
-  const disposeOpen = webServer.register({
-    path: OPEN_PATH,
-    kind: 'exact',
-    auth: 'anonymous',
-    handler: async (req, res) => {
-      if (req.method !== 'POST') {
-        sendJson(res, 405, { error: 'method not allowed' })
-        return
-      }
-      try {
-        const raw = await readBody(req)
-        const parsed = JSON.parse(raw) as { entry?: unknown; id?: unknown } | null
-        const requested = parsed?.entry
-        const requestedId = parsed?.id
-        let entry: string
-        if (typeof requested === 'string' && requested.trim() !== '') {
-          if (!isAbsolute(requested)) {
-            sendJson(res, 422, { error: 'entry must be an absolute path' })
-            return
-          }
-          entry = resolve(requested)
-          const rootRelative = relative(resolve(demoRoot), entry)
-          if (rootRelative.startsWith('..') || isAbsolute(rootRelative)) {
-            sendJson(res, 403, { error: 'entry is outside the demo root' })
-            return
-          }
-        } else if (typeof requestedId === 'string' && requestedId.trim() !== '') {
-          entry = await resolveDemoEntry({ root: demoRoot, path: requestedId })
-        } else {
-          sendJson(res, 422, { error: 'entry or id must be a non-empty string' })
-          return
-        }
-        try {
-          const info = await stat(entry)
-          if (!info.isFile()) {
-            sendJson(res, 422, { error: 'entry is not a file' })
-            return
-          }
-        } catch {
-          sendJson(res, 404, { error: 'demo entry not found' })
-          return
-        }
-        await (options.openPath ?? openWithDefaultApp)(entry)
-        sendJson(res, 200, { ok: true })
-      } catch (error) {
-        sendJson(res, 500, { error: error instanceof Error ? error.message : 'open failed' })
+        sendJson(res, 503, { error: error instanceof Error ? error.message : 'demo browser server unavailable' })
       }
     },
   })
@@ -286,10 +274,11 @@ export function registerIslandRoutes(
 
   return () => {
     disposeDemos()
-    disposeOpen()
+    disposeDemoOrigin()
     disposeMermaid()
     disposeMarkmap()
     disposeReactCompiler()
     disposeKatex()
+    void demoBrowserOrigin.then(() => { demoBrowserServer.close() }, () => {})
   }
 }

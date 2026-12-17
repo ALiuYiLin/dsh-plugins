@@ -10,7 +10,7 @@
 - 助手行渲染（`src/view/AssistantStepView.tsx`）和流式 Markdown 块
 - island 挂载（`src/view/islands.tsx`）：在浏览器中转译 `::: react`，把 `::: demo` 挂载为 sandbox iframe
 - 内联 React 转译器（`src/react-compiler.ts`）：懒加载 Sucrase/TSX 转换；只允许从 `react` 和 `react/jsx-runtime` 导入，`react-dom` 不可用
-- Demo 外壳（`src/view/DemoShell.tsx`）：sandbox iframe、打开按钮，以及可选的高度/主题 postMessage 桥接
+- Demo 外壳（`src/view/DemoShell.tsx`）：sandbox iframe、可选的高度/主题 postMessage 桥接，以及打开按钮；打开按钮会向 Host 查询 loopback demo 源，并通过可选的 `sidebarRight` 服务在 DSH 右侧边栏浏览器标签页中加载 `dist/index.html`
 - 图表 UI：Markmap 节点形状、Level 折叠、全屏预览；Mermaid 缩放、拖动、全屏
 - 所有从 VitePress 适配而来的样式，作用域限定在 `.dsh-mdit` 下
 - 懒加载入口：`markmap-entry`、`mermaid-entry`、`react-compiler-entry`

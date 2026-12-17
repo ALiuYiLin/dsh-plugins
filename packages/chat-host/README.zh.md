@@ -2,21 +2,23 @@
 
 [English](README.md)
 
-聊天 Markdown 插件的 Node 侧静态服务。Demo 是带 `index.html` 的普通静态文件夹；这个包把 demo 提供给 sandbox iframe，并提供浏览器端懒加载模块。它不编译或打包 demo 站点。
+聊天 Markdown 插件的 Node 侧静态服务。Demo 是构建产物为 `dist/index.html` 的文件夹；这个包把 demo 提供给 sandbox iframe，并提供浏览器端懒加载模块。它不编译、打包或打开 demo 站点。
 
 ## 职责
 
 - `createDemoId`：生成稳定的 `d-<hex>` id
 - `createRequestDir`：创建 `<demoRoot>/<workspace>/<id>/`
-- `resolveDemoEntry` / `resolveDemoAsset`：跨工作区按稳定 id 解析 `index.html` 或 demo 文件夹里的任意资源
+- `resolveDemoEntry` / `resolveDemoAsset`：跨工作区按稳定 id 解析 `dist/index.html` 或 demo 文件夹里的任意资源（空资源路径默认指向 `dist/index.html`）
 - `registerIslandRoutes`：
-  - `GET /dsh-markdown-it/demo/<id>/...`：静态 demo 文件和相对资源
-  - `POST /dsh-markdown-it/open`：用系统默认应用打开 demo 的 `index.html`
+  - `GET /dsh-markdown-it/demo/<id>/...`：静态 demo 文件和相对资源，预览入口为 `dist/index.html`
+  - `GET /dsh-markdown-it/demo-origin`：公布供 DSH 右侧边栏 Browser 标签使用的 loopback 临时静态源
   - `GET /dsh-markdown-it/mermaid.js`、`/markmap.js`、`/react-compiler.js`：懒加载的浏览器模块
   - `GET /dsh-markdown-it/katex/fonts/...`：KaTeX 字体
-- `createDemoCheckTool`：准备稳定 demo 目录并验证 `index.html` 是否存在
+- `createDemoCheckTool`：准备稳定 demo 目录并验证 `dist/index.html` 是否存在
 
 这个包只运行在 Node 侧。它不再依赖 esbuild 或 Sucrase；静态 demo 文件由 demo 作者自己的工具链构建。
+
+DSH 的主 HTTP API 会拒绝来自桌面应用源的跨站导航（`Sec-Fetch-Site: cross-site` / 不透明 `Origin`），包括匿名路由。因此 `registerIslandRoutes` 还会启动一个仅绑定 `127.0.0.1` 临时端口的只读静态 demo 服务器；Client 通过描述路由取得该源，并在 DSH 侧边栏浏览器中打开 `dist/index.html`。该服务器不提供任何 DSH API，也不接受写方法。
 
 ## 构建和测试
 

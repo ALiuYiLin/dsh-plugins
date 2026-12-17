@@ -1,9 +1,10 @@
 /**
  * `demo_check`: prepare or validate a static demo site.
  *
- * A demo is a folder with `index.html` (and any built assets). This tool never
- * compiles or bundles it. Without `path` it creates a stable demo directory;
- * with `id` and `path` it checks that the requested file exists.
+ * A demo is a folder with built output at `dist/index.html` (and any built
+ * assets). This tool never compiles or bundles it. Without `path` it creates a
+ * stable demo directory; with `id` and `path` it checks that the requested
+ * file exists.
  */
 import { isAbsolute, relative, resolve } from 'node:path'
 import { stat } from 'node:fs/promises'
@@ -89,8 +90,8 @@ export function createDemoCheckTool(root: string): DemoCheckTool {
     name: 'demo_check',
     description: 'Prepare or validate a static demo site for the conversation. Without `path`, create a demo '
       + 'directory with a stable id and return its id and path. Build any frontend stack there so it has an '
-      + '`index.html` entry (plus any assets), then call demo_check with that `id` and a relative `path` to '
-      + 'verify the entry exists. Render the site with a `:::demo` block and the id on its own line. The plugin '
+      + '`dist/index.html` entry (plus any assets), then call demo_check with that `id` and a relative `path` '
+      + 'to verify the entry exists. Render the site with a `:::demo` block and the id on its own line. The plugin '
       + 'does not compile, bundle, or install dependencies for the demo.',
     parameters: {
       id: {
@@ -99,7 +100,7 @@ export function createDemoCheckTool(root: string): DemoCheckTool {
       },
       path: {
         type: 'string',
-        description: 'File inside the demo directory to verify, usually `index.html`. Omit to prepare the directory.',
+        description: 'File inside the demo directory to verify, usually `dist/index.html`. Omit to prepare the directory.',
       },
     },
     output: {
@@ -134,7 +135,7 @@ export function createDemoCheckTool(root: string): DemoCheckTool {
           return [{
             type: 'text',
             text: `Demo directory: ${value.dir}\nDemo id: ${value.id ?? '(unknown)'}\n`
-              + 'Build your site there. The folder must contain index.html (plus any assets it references). '
+              + 'Build your site there with your own toolchain so the folder contains dist/index.html (plus any assets it references). '
               + 'Use your own toolchain if needed; the plugin serves the built folder as-is and does not bundle it.\n'
               + `Render with:\n:::demo\n${demoRef ?? '<id>'}\n:::`,
           }]
@@ -167,7 +168,7 @@ export function createDemoCheckTool(root: string): DemoCheckTool {
           const info = await stat(entry)
           if (!info.isFile()) throw new Error('not a file')
         } catch {
-          return { ok: false, dir, id: idArg, entry, errors: [{ text: `demo file not found: ${requested}. Build the site first so index.html exists.` }] }
+          return { ok: false, dir, id: idArg, entry, errors: [{ text: `demo file not found: ${requested}. Build the site first so dist/index.html exists.` }] }
         }
         return { ok: true, dir, id: idArg, entry, errors: [] }
       }

@@ -11,9 +11,10 @@
  * variables, `vp-code*` the fenced-code chrome, `vp-doc` the document rules,
  * and `styles.css` the row's own variable bridge, chrome, and overrides.
  */
-import type { ClientContext } from './contracts.ts'
+import type { ClientContext, SidebarRightService } from './contracts.ts'
 import { AssistantStepView } from './view/AssistantStepView.tsx'
 import { installIslandRuntime } from './view/islands.tsx'
+import { setDemoSidebarRight } from './view/demo-open.ts'
 import { setDemoTranslator } from '@dsh-plugins/mdit-render'
 import { NS, en, zh } from './locale.ts'
 import baseSheet from './view/styles/base.css'
@@ -88,6 +89,21 @@ export function apply(ctx: ClientContext): void {
   // Island labels are built in the renderer, so keep a namespace translator
   // that reads the active locale even when the Slot's 	 seat is absent.
   setDemoTranslator(typeof ctx.locale.bind === 'function' ? ctx.locale.bind(NS) : undefined)
+  // The demo card's "Open" action belongs to DSH's right-sidebar Browser tab.
+  // Adopt the optional service lazily so profiles without that tab still load
+  // the renderer; the card reports an inline error if the service is absent.
+  const adoptSidebarRight = (scope: ClientContext): void => {
+    const candidate = (scope.get?.('sidebarRight') ?? (scope as unknown as { readonly sidebarRight?: SidebarRightService }).sidebarRight)
+    if (typeof candidate !== 'object' || candidate === null) return
+    const service = candidate as SidebarRightService
+    if (service === undefined || typeof service.openTab !== 'function') return
+    scope.effect(() => {
+      setDemoSidebarRight(service)
+      return () => { setDemoSidebarRight(undefined) }
+    })
+  }
+  if (typeof ctx.inject === 'function') ctx.inject(['sidebarRight'], adoptSidebarRight)
+  else adoptSidebarRight(ctx)
   ctx.slots.inject('conversation.chat.node', () => ctx.slots.register({
     name: 'conversation.chat.node',
     key: 'assistant-step',
@@ -95,9 +111,6 @@ export function apply(ctx: ClientContext): void {
     locale: NS,
   }, AssistantStepView))
 }
-
-
-
 
 
 

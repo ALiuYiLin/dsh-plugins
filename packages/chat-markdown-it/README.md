@@ -77,12 +77,13 @@ d-1a2b3c4d
 :::
 ````
 
-- `demo_check`, a Host tool, creates a demo directory with a stable id and returns the id and directory. Build the site there with your own toolchain; the folder must contain `index.html` plus every asset it references (relative URLs work best). The tool does not compile, bundle, or install dependencies.
-- Validate the built entry with `demo_check` by passing that `id` and `path: "index.html"`; it checks the file exists and returns the ready `:::demo` block.
-- The Host serves the whole demo directory from `/dsh-markdown-it/demo/<id>/...` as static files. It has no esbuild demo bundler, no npm dependency resolver, no React runtime shim, and no 3 MiB bundle limit.
-- The iframe is sandboxed with `allow-scripts allow-forms allow-modals allow-popups` and **without** `allow-same-origin`: demo scripts cannot read the parent DOM, cookies, or localStorage. It waits for the reply to settle, then loads `index.html`; a streaming row keeps the island empty.
+- `demo_check`, a Host tool, creates a demo directory with a stable id and returns the id and directory. Build the site there with your own toolchain — `package.json`, pnpm/npm (or another package manager) and a project build are all fine; the build output must be `dist/index.html` plus every asset it references under `dist/` (relative URLs work best). The tool does not compile, bundle, or install dependencies.
+- Validate the built entry with `demo_check` by passing that `id` and `path: "dist/index.html"`; it checks the file exists and returns the ready `:::demo` block.
+- The Host serves the demo folder from `/dsh-markdown-it/demo/<id>/...` as static files, with the preview starting at `dist/index.html`. It has no esbuild demo bundler, no npm dependency resolver, no React runtime shim, and no 3 MiB bundle limit.
+- For the Open action, the Host also starts a tiny loopback-only static server on an ephemeral port and advertises it through `/dsh-markdown-it/demo-origin`. DSH's Browser tab is a separate webview: navigating from the desktop app's `dsh-app://app` origin to the DSH API port is cross-site, which the Host API origin fence correctly rejects. The dedicated origin serves only demo files (no DSH API), so the right-Sidebar Browser tab can load `dist/index.html` without weakening the API fence.
+- The iframe is sandboxed with `allow-scripts allow-forms allow-modals allow-popups` and **without** `allow-same-origin`: demo scripts cannot read the parent DOM, cookies, or localStorage. It waits for the reply to settle, then loads `dist/index.html`; a streaming row keeps the island empty.
 - Demo pages can optionally post `{ type: 'dsh-demo:resize', height }` and `{ type: 'dsh-demo:ready' }` to the parent, and receive `{ type: 'dsh-demo:theme', theme }`. Without those messages the iframe keeps a default height of 480px and uses its own styles.
-- The demo card's toolbar opens `index.html` with the operating system's default application.
+- The demo card's toolbar opens `dist/index.html` on that loopback demo origin in DSH's right-Sidebar Browser tab (through the built-in `sidebarRight.openTab('browser', ...)` service), not in the operating system's default application. If the Browser tab type is disabled, the card shows an inline error.
 - `:::mermaid` containers render diagrams through a lazily served Mermaid module.
 - `:::markmap` containers render mindmaps through a lazily served Markmap module.
 - Inline/display TeX renders with KaTeX, with fonts served by the Host.
@@ -155,7 +156,7 @@ The code is split into focused workspace packages. Only `packages/chat-markdown-
 |---|---|
 | `packages/mdit-contracts` | Shared island kinds, runtime global and translator types |
 | `packages/mdit-render` | markdown-it pipeline, GFM/KaTeX/Shiki, incremental streaming and render env |
-| `packages/chat-host` | Node-side static demo routes, lazy script serving, open route and demo tool |
+| `packages/chat-host` | Node-side static demo routes, lazy script serving and demo tool |
 | `packages/chat-client` | Browser entry, React views, sandbox iframe demo shell, inline TSX transpiler, Markmap/Mermaid runtimes and styles |
 | `packages/chat-markdown-it` | DSH bundle manifest, patch, locales, docs, skill and thin Host/skill adapters |
 
@@ -199,8 +200,6 @@ The note tells the model to render Markmap, Mermaid, KaTeX, callouts, `:::react`
 ## Contract source
 
 `packages/chat-client/src/contracts.ts` mirrors the DeepSeek Harness browser contracts this bundle reads (`conversation.chat.node` and its `assistant-step` payload) as shipped with dsh 0.3.0-rc.2. The package declares `engines.dsh: ^0.3.0-rc.2`; re-read `@deepseek-ai/dsh-client-ui-chat` and `@deepseek-ai/dsh-client-ui-slots` before widening that range.
-
-
 
 
 

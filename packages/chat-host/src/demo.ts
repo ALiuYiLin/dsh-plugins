@@ -1,5 +1,6 @@
 /**
- * Demo sites: a self-contained static folder with an `index.html` entry.
+ * Demo sites: a self-contained static folder whose build output is
+ * `dist/index.html`.
  *
  * A demo lives under `<demoRoot>/<workspace>/<demo id>/`. The plugin does not
  * care how that folder was built; it only serves it in a sandboxed iframe.
@@ -11,8 +12,8 @@ import { basename, extname, isAbsolute, join, relative, resolve } from 'node:pat
 
 /** Demo root inside the profile directory. */
 export const DEMO_DIRECTORY = 'demo'
-/** Entry file every demo site must provide. */
-export const DEMO_ENTRY = 'index.html'
+/** Entry file every built demo site must provide. */
+export const DEMO_ENTRY = 'dist/index.html'
 /** Stable demo directory ids, e.g. `d-1a2b3c4d`. */
 const DEMO_ID = /^d-[a-z0-9]{4,}$/i
 
@@ -109,7 +110,7 @@ async function findDemoFile(root: string, id: string, entry: string): Promise<st
 }
 
 /**
- * Resolve one demo entry (`index.html`).
+ * Resolve one demo entry (`dist/index.html` by default).
  * @param lookup - demo root, id/path and optional legacy request identity.
  * @returns the absolute entry path.
  * @throws when the path is empty, outside the root, missing, or not HTML.
@@ -129,7 +130,7 @@ export async function resolveDemoEntry(lookup: DemoLookup): Promise<string> {
   }
   if (!isInside(root, entry)) throw new Error(`demo path escapes the demo root: ${requested}`)
   if (extname(entry).toLowerCase() !== '.html') {
-    throw new Error(`demo entry must be index.html: ${requested}`)
+    throw new Error(`demo entry must be an HTML file at dist/index.html: ${requested}`)
   }
   try {
     const info = await stat(entry)
@@ -145,7 +146,7 @@ export async function resolveDemoEntry(lookup: DemoLookup): Promise<string> {
  * Resolve one static asset inside a demo folder.
  * @param root - demo root.
  * @param id - stable demo id.
- * @param file - path relative to the demo directory; empty means index.html.
+ * @param file - path relative to the demo directory; empty means dist/index.html.
  * @returns the absolute file path.
  * @throws when the file is missing, escapes its directory, or is ambiguous.
  */

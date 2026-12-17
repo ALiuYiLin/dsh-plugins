@@ -27,7 +27,7 @@
   "scripts": {
     "build": "rollup -c && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "node --test test/blocks.test.ts test/react-compiler.test.ts",
+    "test": "node --test test/blocks.test.ts test/demo-open.test.ts test/react-compiler.test.ts",
     "clean": "node -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\""
   },
   "dependencies": {

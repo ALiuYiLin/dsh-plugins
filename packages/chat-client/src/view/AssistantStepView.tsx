@@ -70,8 +70,8 @@ export const AssistantStepView = memo(function AssistantStepView({
     cwd,
     demoLabels: {
       loading: t?.('demo.loading') ?? 'Loading demo…',
-      open: t?.('demo.open') ?? 'Open',
-      openFailed: t?.('demo.openFailed') ?? 'Could not open the file',
+      open: t?.('demo.open') ?? 'Open in sidebar',
+      openFailed: t?.('demo.openFailed') ?? 'Could not open in the sidebar browser',
       copy: t?.('demo.copy') ?? 'Copy code',
       copied: t?.('demo.copied') ?? 'Copied',
       viewSource: t?.('demo.viewSource') ?? 'View source',
@@ -290,7 +290,6 @@ function formatUnknown(value: unknown, label: string): string {
     return label
   }
 }
-
 
 
 

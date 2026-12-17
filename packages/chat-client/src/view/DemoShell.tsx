@@ -1,12 +1,13 @@
 /**
  * The demo card around a static demo site.
  *
- * A demo is just a folder with `index.html`; it is rendered in a sandboxed
- * iframe. The iframe may use any frontend stack and can optionally post
+ * A demo is a folder whose build output is `dist/index.html`; it is rendered
+ * in a sandboxed iframe. The iframe may use any frontend stack and can optionally post
  * `{ type: 'dsh-demo:resize', height }` / `{ type: 'dsh-demo:ready' }` messages
  * back to the card. The page never runs the demo's script in the chat document.
  */
 import { useEffect, useRef, useState } from 'react'
+import { openDemoInSidebar } from './demo-open.ts'
 
 /** Localized button labels and tooltips. */
 export interface DemoLabels {
@@ -24,8 +25,8 @@ export interface DemoLabels {
 /** Default labels when the renderer supplies none. */
 export const DEFAULT_DEMO_LABELS: DemoLabels = {
   loading: 'Loading demo…',
-  open: 'Open',
-  openFailed: 'Could not open the file',
+  open: 'Open in sidebar',
+  openFailed: 'Could not open in the sidebar browser',
   copy: 'Copy code',
   copied: 'Copied',
   viewSource: 'View source',
@@ -36,7 +37,7 @@ export const DEFAULT_DEMO_LABELS: DemoLabels = {
 
 /** Props of the demo card. */
 export interface DemoShellProps {
-  /** Stable demo id; the iframe loads `<id>/index.html` from the static route. */
+  /** Stable demo id; the iframe loads `<id>/dist/index.html` from the static route. */
   readonly id: string
   /** Rendered description, shown above the card when non-empty. */
   readonly descriptionHtml?: string | undefined
@@ -96,22 +97,13 @@ export function DemoShell({ id, descriptionHtml, labels }: DemoShellProps) {
   }, [loaded])
 
   const openFile = (): void => {
-    void fetch('/dsh-markdown-it/open', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ id }),
-    }).then(async response => {
-      if (response.ok) {
-        setOpenError(null)
-        return
-      }
-      const value = await response.json().catch(() => undefined)
-      const message = (value as { error?: unknown } | null)?.error
-      setOpenError(typeof message === 'string' ? message : copyLabel.openFailed)
+    setOpenError(null)
+    void openDemoInSidebar(id).then(opened => {
+      if (!opened) setOpenError(copyLabel.openFailed)
     }, () => { setOpenError(copyLabel.openFailed) })
   }
 
-  const src = `/dsh-markdown-it/demo/${encodeURIComponent(id)}/index.html`
+  const src = `/dsh-markdown-it/demo/${encodeURIComponent(id)}/dist/index.html`
 
   return (
     <>
