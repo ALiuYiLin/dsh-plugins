@@ -17,6 +17,16 @@ packages/
 - Node `>= 24`
 - pnpm `11` (`corepack enable pnpm`)
 
+## Install from npm
+
+In DeepSeek Harness open **Plugins** and install the exact supported version:
+
+```text
+dsh-chat-markdown-it@0.12.0
+```
+
+Pin the version rather than using the bare package name while pnpm's release-age policy can resolve it to the older `0.11.0` (which carries an `esbuild` runtime dependency and asks for build-script approval). `0.12.0` has an empty `dependencies` map; keep it that way for every release and pin the exact supported version in plugin indexes and install instructions.
+
 ## Commands
 
 ```sh
@@ -31,13 +41,13 @@ Each package keeps its tests in a `test/` directory beside `src/` and builds ind
 
 ## How a bundle works
 
-Only `packages/chat-markdown-it` is a DeepSeek Harness bundle. The other packages are private workspace libraries that it bundles into its artifacts:
+`packages/chat-markdown-it` (published as `dsh-chat-markdown-it`) and `packages/chat-devtools` (the local debug bundle `dsh-chat-devtools`) are DeepSeek Harness bundles. The other packages are private workspace libraries that are bundled into their artifacts:
 
 - `package.json` declares `dsh.bundle.patch` (the Loader patch that inserts the plugin row) and `dsh.client` (the browser half's declaration).
 - `lib/index.js` is the Host half; `lib/client.js` is the browser half, wrapped in the `window.__ModuleLoader__.load({ id, factory })` registration the Harness browser kernel expects.
-- `cordis.patch.yml` inserts the row; install the package directory through **Plugins > Add plugin** or the Plugin Manager.
+- `cordis.patch.yml` inserts the row; install the package through **Plugins > Add plugin** or the Plugin Manager.
 
-Each package builds independently with Rollup (`rollup.config.mjs`); the internal packages emit ESM + declarations, and `packages/chat-markdown-it` bundles their outputs into the Host, Client, Markmap and Mermaid artifacts. React stays external (the kernel supplies it through the shared module table), and the other runtime dependencies are inlined into the installable bundle.
+Each package builds independently with Rollup (`rollup.config.mjs`); the internal packages emit ESM + declarations, and `packages/chat-markdown-it` bundles their outputs into the Host, Client, Markmap and Mermaid artifacts. React stays external (the kernel supplies it through the shared module table), and the other runtime dependencies are inlined into the installable bundle. Keep the published package's `dependencies` empty.
 
 ## Contract pins
 

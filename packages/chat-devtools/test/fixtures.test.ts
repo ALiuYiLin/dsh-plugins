@@ -33,8 +33,8 @@ test('loads .md fixtures in natural filename order without transforming them', a
   assert.equal(fixtures[0]?.name, '01-basic')
   assert.match(fixtures[0]?.markdown ?? '', /# chat-markdown-it fixture/u)
   assert.match(fixtures[4]?.markdown ?? '', /::: react/u)
-  assert.match(fixtures[5]?.markdown ?? '', /:::demo\nd-chatdevbasic/u)
-  assert.match(fixtures[6]?.markdown ?? '', /:::demo\nd-chatdevprotocol/u)
+  assert.match(fixtures[5]?.markdown ?? '', /:::demo\r?\nd-chatdevbasic/u)
+  assert.match(fixtures[6]?.markdown ?? '', /:::demo\r?\nd-chatdevprotocol/u)
 })
 
 test('parses /chat-dev selection arguments', () => {

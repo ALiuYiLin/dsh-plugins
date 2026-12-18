@@ -180,6 +180,20 @@ The theme sheets under `view/styles/` come from VitePress's default theme (MIT l
 
 ## Install
 
+### From npm
+
+In DeepSeek Harness open **Plugins** and install the exact supported package spec:
+
+```text
+dsh-chat-markdown-it@0.12.0
+```
+
+Pin the version instead of entering the bare package name. Under pnpm's release-age policy a bare `dsh-chat-markdown-it` can temporarily resolve to the older `0.11.0`, which still declares an `esbuild` runtime dependency and stops at its build-script approval. `0.12.0` has no runtime dependencies; its Client, Mermaid, Markmap and browser compiler artifacts are already bundled under `lib/`.
+
+Keep `dependencies` empty in every release. Build-time-only packages belong in `devDependencies` (or the workspace build) and must be bundled into `lib/`; future plugin-index entries and install instructions should pin the exact supported version until the older release is outside pnpm's release-age window.
+
+### Local development
+
 Build the bundle, then install its directory:
 
 ```sh
@@ -187,7 +201,7 @@ pnpm install
 pnpm run build
 ```
 
-In DeepSeek Harness open **Plugins** and add the local directory `packages/chat-markdown-it`, or install it through the Plugin Manager tool with that absolute directory as the target. The plugin row is `chat-markdown-it`; the npm package is `dsh-chat-markdown-it`.
+For local development only, add the local directory `packages/chat-markdown-it` through **Plugins**, or use that absolute directory as the Plugin Manager target. Remove that local link before testing a registry install in the same profile; pnpm can leave its `node_modules` junction behind and report a misleading EPERM on reinstall. The plugin row is `chat-markdown-it`.
 
 Remove the bundle to restore the built-in renderer.
 
@@ -200,7 +214,6 @@ The note tells the model to render Markmap, Mermaid, KaTeX, callouts, `:::react`
 ## Contract source
 
 `packages/chat-client/src/contracts.ts` mirrors the DeepSeek Harness browser contracts this bundle reads (`conversation.chat.node` and its `assistant-step` payload) as shipped with dsh 0.3.0-rc.2. The package declares `engines.dsh: ^0.3.0-rc.2`; re-read `@deepseek-ai/dsh-client-ui-chat` and `@deepseek-ai/dsh-client-ui-slots` before widening that range.
-
 
 
 
