@@ -52,7 +52,7 @@
     "build": "rollup -c && node scripts/postbuild.mjs && node scripts/smoke.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "smoke": "node scripts/smoke.mjs",
-    "test": "node --test test/skill.test.ts",
+    "test": "node --test test/manifest.test.ts test/skill.test.ts",
     "verify": "pnpm run typecheck && pnpm run test && pnpm run build",
     "clean": "node -e \"require('node:fs').rmSync('lib', { recursive: true, force: true })\""
   },

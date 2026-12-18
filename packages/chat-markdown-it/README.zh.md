@@ -183,6 +183,20 @@ graph TD
 
 ## 安装
 
+### 从 npm 安装
+
+在 DeepSeek Harness 的 **Plugins** 中安装精确的受支持版本：
+
+```text
+dsh-chat-markdown-it@0.12.0
+```
+
+请固定版本，不要只输入裸包名。在 pnpm 的 release-age 策略下，裸包名 `dsh-chat-markdown-it` 可能暂时解析到较旧的 `0.11.0`；它仍声明 `esbuild` runtime 依赖，会停在构建脚本审批。`0.12.0` 没有 runtime 依赖，Client、Mermaid、Markmap 和浏览器转译器产物已经打包在 `lib/` 中。
+
+每次发布都保持 `dependencies` 为空。仅构建期需要的包应放在 `devDependencies`（或 workspace 构建依赖）中，并打包进 `lib/`；未来的插件索引和安装说明应固定精确的受支持版本，直到旧版本离开 pnpm 的 release-age 窗口。
+
+### 本地开发
+
 构建 bundle，然后安装它的目录：
 
 ```sh
@@ -190,7 +204,7 @@ pnpm install
 pnpm run build
 ```
 
-在 DeepSeek Harness 中打开 **Plugins**，添加本地目录 `packages/chat-markdown-it`，或者通过 Plugin Manager 工具把该绝对目录作为 target 安装。插件行是 `chat-markdown-it`；npm 包是 `dsh-chat-markdown-it`。
+仅用于本地开发时，可在 **Plugins** 中添加本地目录 `packages/chat-markdown-it`，或把它作为 Plugin Manager 的绝对目录 target。请在同一个 profile 里测试 registry 安装前移除本地链接；pnpm 可能遗留其 `node_modules` junction，并在重新安装时报告误导性的 EPERM。插件行是 `chat-markdown-it`。
 
 移除 bundle 即可恢复内置渲染器。
 
