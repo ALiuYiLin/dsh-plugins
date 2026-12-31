@@ -1,5 +1,11 @@
 # dsh-chat-markdown-it
 
+## 0.12.1
+
+### Patch Changes
+
+- b28612a: Declare compatibility with DeepSeek Harness `^0.4.0-rc.2` so both bundles load again after the 0.4 runtime upgrade.
+
 ## 0.12.0
 
 ### Minor Changes
