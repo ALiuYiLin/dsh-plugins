@@ -33,7 +33,7 @@ Host 命令从不创建 assistant message，也不会发起 LLM 请求。Client 
 
 ## 依赖
 
-- DSH `^0.3.0-rc.2`
+- DSH `^0.4.0-rc.2`
 - 已安装并启用 `dsh-chat-markdown-it`，以获得聊天样式和 island 运行时；preview 会导出运行时 helper，但 Markdown 样式和懒加载脚本路由由聊天渲染器提供。
 - 只有当 id 存在于 profile 的 demo 根目录时，`:::demo` fixture 才能工作；这类依赖环境的 fixture 建议只放在本地。包内 fixtures 不硬编码 demo id。
 

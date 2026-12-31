@@ -33,7 +33,7 @@ The basic demo checks HTML/CSS/ES-module loading, the default iframe height and 
 
 ## Requirements
 
-- DSH `^0.3.0-rc.2`
+- DSH `^0.4.0-rc.2`
 - `dsh-chat-markdown-it` installed and enabled for the actual chat styles and island runtime; the preview exports the runtime helper, but the chat renderer supplies its Markdown styles and lazy script routes.
 - A `:::demo` fixture works when its id exists in the profile's demo root; keep such environment-specific fixtures local. The bundled fixtures avoid hard-coded demo ids.
 
