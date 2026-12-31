@@ -22,10 +22,10 @@ packages/
 In DeepSeek Harness open **Plugins** and install the exact supported version:
 
 ```text
-dsh-chat-markdown-it@0.12.0
+dsh-chat-markdown-it@0.12.1
 ```
 
-Pin the version rather than using the bare package name while pnpm's release-age policy can resolve it to the older `0.11.0` (which carries an `esbuild` runtime dependency and asks for build-script approval). `0.12.0` has an empty `dependencies` map; keep it that way for every release and pin the exact supported version in plugin indexes and install instructions.
+Pin the version rather than using the bare package name while pnpm's release-age policy can resolve it to an older release: `0.12.0` supports DSH `0.3.x` only, and `0.11.0` carries an `esbuild` runtime dependency and asks for build-script approval. `0.12.1` targets DSH `^0.4.0-rc.2` and has an empty `dependencies` map; keep it that way for every release and pin the exact supported version in plugin indexes and install instructions.
 
 ## Commands
 

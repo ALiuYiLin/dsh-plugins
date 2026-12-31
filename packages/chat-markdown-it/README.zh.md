@@ -188,10 +188,10 @@ graph TD
 在 DeepSeek Harness 的 **Plugins** 中安装精确的受支持版本：
 
 ```text
-dsh-chat-markdown-it@0.12.0
+dsh-chat-markdown-it@0.12.1
 ```
 
-请固定版本，不要只输入裸包名。在 pnpm 的 release-age 策略下，裸包名 `dsh-chat-markdown-it` 可能暂时解析到较旧的 `0.11.0`；它仍声明 `esbuild` runtime 依赖，会停在构建脚本审批。`0.12.0` 没有 runtime 依赖，Client、Mermaid、Markmap 和浏览器转译器产物已经打包在 `lib/` 中。
+请固定版本，不要只输入裸包名。在 pnpm 的 release-age 策略下，裸包名 `dsh-chat-markdown-it` 可能暂时解析到较旧的版本：`0.12.0` 只支持 DSH `0.3.x`，会被 DSH `0.4.x` 拒绝；`0.11.0` 仍声明 `esbuild` runtime 依赖，会停在构建脚本审批。`0.12.1` 面向 DSH `^0.4.0-rc.2`，没有 runtime 依赖，Client、Mermaid、Markmap 和浏览器转译器产物已经打包在 `lib/` 中。
 
 每次发布都保持 `dependencies` 为空。仅构建期需要的包应放在 `devDependencies`（或 workspace 构建依赖）中，并打包进 `lib/`；未来的插件索引和安装说明应固定精确的受支持版本，直到旧版本离开 pnpm 的 release-age 窗口。
 
@@ -216,4 +216,4 @@ pnpm run build
 
 ## 契约来源
 
-`packages/chat-client/src/contracts.ts` 镜像本 bundle 读取的 DeepSeek Harness 浏览器契约（`conversation.chat.node` 及其 `assistant-step` payload），版本为 dsh `0.3.0-rc.2`。包声明了 `engines.dsh: ^0.3.0-rc.2`；扩宽这个范围前，请重新阅读 `@deepseek-ai/dsh-client-ui-chat` 和 `@deepseek-ai/dsh-client-ui-slots`。
+`packages/chat-client/src/contracts.ts` 镜像本 bundle 读取的 DeepSeek Harness 浏览器契约（`conversation.chat.node` 及其 `assistant-step` payload），版本为 dsh `0.4.0-rc.2`。包声明了 `engines.dsh: ^0.4.0-rc.2`；扩宽这个范围前，请重新阅读 `@deepseek-ai/dsh-client-ui-chat` 和 `@deepseek-ai/dsh-client-ui-slots`。
